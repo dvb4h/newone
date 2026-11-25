@@ -389,10 +389,10 @@ table.cmt .title{text-align:center;text-decoration:underline}
         <h2><span class="bx"><svg class="ic"><use href="#i-box"/></svg></span><span>الشحنة<small>المادة والوزن والمستندات</small></span><span class="cnt"></span></h2>
         <div class="grid">
           <label class="f full"><input name="material" placeholder=" "><span class="lb">وصف المادة</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
-          <label class="f"><input name="tons" class="num" inputmode="decimal" placeholder=" "><span class="lb">الوزن</span><span class="unit">طن</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
+          <label class="f full"><input name="tons" placeholder=" "><span class="lb">الوزن (يُكتب كما تريده أن يظهر)</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f"><input name="origin" placeholder=" "><span class="lb">المنشأ</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f"><input name="invoice" class="num" placeholder=" "><span class="lb">الفاتورة</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
-          <label class="f"><input name="certificate" class="num" placeholder=" "><span class="lb">الشهادة</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
+          <label class="f full"><input name="certificate" class="num" placeholder=" "><span class="lb">الشهادة</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
         </div>
       </section>
 
@@ -491,7 +491,7 @@ table.cmt .title{text-align:center;text-decoration:underline}
 <script>
 const DEFAULTS = {
   company:"شركة إشراقات الخالد للنقل العام", office:"522", declNo:"", agent:"إسماعيل خالد سمير",
-  date:"", procedure:"2601038187", material:"غاز النيتروجين", tons:"20", origin:"الكويت",
+  date:"", procedure:"2601038187", material:"غاز النيتروجين", tons:"20 طن ما يعادل 20,000 كيلوغرام", origin:"الكويت",
   invoice:"2328-2026", certificate:"260125553-1577",
   iqCar:"", iqDriver:"", kwCar:"", kwDriver:"", seal:"",
   rows:[{rl:"",rv:"BA20113318",ll:"",lv:""},{rl:"",rv:"",ll:"",lv:""}]
@@ -517,7 +517,6 @@ const fmt = n => n.toLocaleString("en-US",{maximumFractionDigits:3});
 const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function display(k, v){
   if(k==="date"){ if(!v) return "      /      /"+new Date().getFullYear(); const [y,m,d]=v.split("-"); return `${d}/${m}/${y}`; }
-  if(k==="tons"){ const t=parseFloat(String(v).replace(",",".")); return isNaN(t)?"":`${fmt(t)} طن ما يعادل ${fmt(t*1000)} كيلوغرام`; }
   if(k==="declNo") return v || "                    ";
   return v;
 }
