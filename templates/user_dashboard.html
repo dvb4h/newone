@@ -315,7 +315,7 @@
 
                 <div class="result-card p-1 rounded-[3rem] shadow-2xl animate-up hover-float" style="background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(16px);">
                     <div class="bg-white/5 rounded-[2.9rem] p-8 text-center text-white relative overflow-hidden">
-                        <span class="text-amber-400 text-xs font-black uppercase tracking-[0.2em] relative z-10">إجمالي المبلغ المستحق للدفع (شامل 76,000 ثابت)</span>
+                        <span class="text-amber-400 text-xs font-black uppercase tracking-[0.2em] relative z-10">إجمالي المبلغ المستحق للدفع (شامل <span id="lblFixedTotal">81,000</span> ثابت)</span>
                         <h3 id="displayFinal" class="text-4xl md:text-5xl font-black mt-3 tracking-tighter relative z-10">0.00 <small class="text-xl font-bold opacity-50">د.ع</small></h3>
                     </div>
                 </div>
@@ -345,8 +345,8 @@
                                 <span id="valExport" class="font-bold text-amber-400">-</span>
                             </div>
                             <div class="flex justify-between items-center">
-                                <span class="text-sm text-slate-400">خدمات ثابتة:</span>
-                                <span class="font-bold text-white">76,000 د.ع</span>
+                                <span class="text-sm text-slate-400">خدمات ثابتة (<span id="lblFixedType">بضائع</span>):</span>
+                                <span id="valFixedService" class="font-bold text-white">81,000 د.ع</span>
                             </div>
                             <div class="pt-3 border-t border-slate-800 flex justify-between items-center">
                                 <span class="text-xs font-black text-slate-400">إضافات أخرى:</span>
@@ -841,7 +841,12 @@
             const tax = amountAfterDiscount * exchangeRate * taxRate; 
             const exportSupport = amountAfterDiscount * exchangeRate * exportSupportRate; 
             const protection = amountAfterDiscount * exchangeRate * protRate;
-            const fixedService = 76000; 
+            // رسوم الخدمات الثابتة: 76,000 للسيارات (رموز الفصل 87) و 81,000 للبضائع الأخرى
+            const isCar = normalizeHs(document.getElementById('searchHsInput').value).startsWith('87');
+            const fixedService = isCar ? 76000 : 81000;
+            document.getElementById('valFixedService').innerText = fixedService.toLocaleString() + " د.ع";
+            document.getElementById('lblFixedTotal').innerText = fixedService.toLocaleString();
+            document.getElementById('lblFixedType').innerText = isCar ? 'سيارات' : 'بضائع';
             const extra = getRaw('extraFee');
             
             const finalTotal = baseCharge + tax + exportSupport + protection + fixedService + extra;
