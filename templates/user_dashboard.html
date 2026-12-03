@@ -185,7 +185,7 @@
                         <div id="protectionNotice" class="hidden rounded-2xl p-3 border border-red-500/40 bg-red-950/40"></div>
 
                         <!-- نسب الرسوم والضريبة (تُملأ تلقائياً من رمز HS، ويمكن تعديلها يدوياً) -->
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-3 gap-2">
                             <div class="bg-slate-900/50 border border-slate-700/60 rounded-2xl p-3 input-focus">
                                 <span class="block text-[10px] font-black text-slate-400 mb-1">نسبة الرسوم</span>
                                 <input type="text" id="autoFeePercent" oninput="performCalculation();" class="w-full bg-transparent font-black text-amber-400 text-lg focus:outline-none" value="5%">
@@ -193,6 +193,10 @@
                             <div class="bg-slate-900/50 border border-slate-700/60 rounded-2xl p-3 input-focus">
                                 <span class="block text-[10px] font-black text-slate-400 mb-1">الضريبة</span>
                                 <input type="text" id="autoTaxPercent" oninput="performCalculation();" class="w-full bg-transparent font-black text-purple-400 text-lg focus:outline-none" value="3%">
+                            </div>
+                            <div class="bg-slate-900/50 border border-slate-700/60 rounded-2xl p-3 input-focus">
+                                <span class="block text-[10px] font-black text-slate-400 mb-1">نسبة الحماية</span>
+                                <input type="text" id="autoProtectionPercent" oninput="performCalculation();" class="w-full bg-transparent font-black text-red-400 text-lg focus:outline-none" value="0%">
                             </div>
                         </div>
 
@@ -331,6 +335,10 @@
                             <div class="flex justify-between items-center">
                                 <span class="text-sm text-slate-400">الضريبة (<span id="lblTaxRate">3</span>%):</span>
                                 <span id="valTax" class="font-bold text-white">-</span>
+                            </div>
+                            <div id="protectionRow" class="flex justify-between items-center hidden">
+                                <span class="text-sm text-red-400 font-semibold"><i class="fa-solid fa-shield-halved ml-1"></i>حماية المنتج (<span id="lblProtRate">0</span>%):</span>
+                                <span id="valProtection" class="font-bold text-red-400">-</span>
                             </div>
                             <div class="flex justify-between items-center">
                                 <span class="text-sm text-slate-400 font-semibold text-amber-400">دعم التصدير (0.5%):</span>
@@ -594,12 +602,20 @@
             const box = document.getElementById('protectionNotice');
             if (!box) return;
             const matches = findProtection(hsCode);
+            const protInput = document.getElementById('autoProtectionPercent');
             if (!matches.length) {
                 box.classList.add('hidden');
                 box.innerHTML = '';
+                if (protInput) protInput.value = '0%';
+                performCalculation(true);
                 return;
             }
-            const pct = escapeHtml(protectionPercentText(matches));
+            const pctRaw = protectionPercentText(matches);
+            // تُضاف نسبة الحماية تلقائياً؛ إذا وُجدت أكثر من نسبة تُعتمد الأولى ويمكن تعديلها يدوياً
+            const firstNum = (pctRaw.match(/\d+(?:\.\d+)?/) || ['0'])[0];
+            if (protInput) protInput.value = firstNum + '%';
+            const multi = pctRaw.includes('|') || pctRaw.includes('/');
+            const pct = escapeHtml(pctRaw);
             const desc = escapeHtml((matches[0]['وصف السلع'] || '').toString());
             box.innerHTML = `
                 <div class="flex items-center justify-between gap-2">
@@ -607,8 +623,10 @@
                     <span class="px-3 py-1 rounded-xl text-sm font-black bg-red-600 text-white">${pct}</span>
                 </div>
                 ${desc ? `<div class="text-[11px] text-slate-300 mt-1.5 font-bold">${desc}</div>` : ''}
+                <div class="text-[10px] text-amber-300 mt-1 font-bold">${multi ? 'يوجد أكثر من نسبة، تم اعتماد الأولى (' + firstNum + '%) — يمكنك تعديلها في حقل نسبة الحماية.' : 'تمت إضافة نسبة الحماية تلقائياً إلى الحساب.'}</div>
             `;
             box.classList.remove('hidden');
+            performCalculation(true);
         }
         
         let currentPage = 1;
@@ -787,7 +805,7 @@
             return parseFloat(document.getElementById(id).value.replace(/,/g, '')) || 0;
         }
 
-        function performCalculation() {
+        function performCalculation(skipLog) {
             let amount = getRaw('mainAmount');
             const qty = getRaw('itemQuantity') || 1;
             amount = amount * qty;
@@ -816,15 +834,17 @@
             const feeRate = parseFloat(feeStr) / 100 || FIXED_FEE_RATE;
             const taxRate = parseFloat(taxStr) / 100 || 0.03;
             const exportSupportRate = 0.005; 
+            const protRate = (parseFloat(document.getElementById('autoProtectionPercent').value.replace('%', '')) || 0) / 100;
             const exchangeRate = 1520; 
 
             const baseCharge = amountAfterDiscount * exchangeRate * feeRate; 
             const tax = amountAfterDiscount * exchangeRate * taxRate; 
             const exportSupport = amountAfterDiscount * exchangeRate * exportSupportRate; 
+            const protection = amountAfterDiscount * exchangeRate * protRate;
             const fixedService = 76000; 
             const extra = getRaw('extraFee');
             
-            const finalTotal = baseCharge + tax + exportSupport + fixedService + extra;
+            const finalTotal = baseCharge + tax + exportSupport + protection + fixedService + extra;
 
             document.getElementById('displayFinal').innerText = Math.round(finalTotal).toLocaleString('ar-EG');
             document.getElementById('valBase').innerText = Math.round(baseCharge).toLocaleString() + " د.ع";
@@ -832,13 +852,22 @@
             document.getElementById('valExport').innerText = Math.round(exportSupport).toLocaleString() + " د.ع";
             document.getElementById('valExtra').innerText = Math.round(extra).toLocaleString() + " د.ع";
             
+            const protRow = document.getElementById('protectionRow');
+            if (protRate > 0) {
+                protRow.classList.remove('hidden');
+                document.getElementById('valProtection').innerText = Math.round(protection).toLocaleString() + " د.ع";
+                document.getElementById('lblProtRate').innerText = +(protRate * 100).toFixed(2);
+            } else {
+                protRow.classList.add('hidden');
+            }
+
             document.getElementById('lblFeeRate').innerText = feeStr;
             document.getElementById('lblTaxRate').innerText = taxStr;
 
             const results = document.getElementById('resultsSection');
             results.classList.remove('opacity-30', 'grayscale', 'pointer-events-none');
             
-            updateChart(baseCharge, tax, exportSupport, fixedService + extra);
+            updateChart(baseCharge, tax, exportSupport, fixedService + extra, protection);
 
             // تفعيل حركة وتوهج بطاقة ومخطط هيكل التكاليف عند الحساب
             const chartCard = document.getElementById('costChartCard');
@@ -847,13 +876,14 @@
             chartCard.classList.add('chart-animated-glow');
 
             // تسجيل عملية الحساب لأغراض إحصائيات الأدمن (لا يؤثر على المستخدم، ولا ننتظر الرد)
-            fetch('/api/log_calculation', { method: 'POST' }).catch(() => {});
+            if (!skipLog) fetch('/api/log_calculation', { method: 'POST' }).catch(() => {});
         }
 
-        function updateChart(base, tax, support, others) {
+        function updateChart(base, tax, support, others, prot) {
+            prot = prot || 0;
             const ctx = document.getElementById('costChart').getContext('2d');
             if(myChart) {
-                myChart.data.datasets[0].data = [base, tax, support, others];
+                myChart.data.datasets[0].data = [base, tax, support, others, prot];
                 myChart.update({
                     duration: 800,
                     easing: 'easeInOutQuart'
@@ -864,10 +894,10 @@
             myChart = new Chart(ctx, {
                 type: 'doughnut',
                 data: {
-                    labels: ['الجمرك', 'الضريبة', 'دعم التصدير', 'أخرى'],
+                    labels: ['الجمرك', 'الضريبة', 'دعم التصدير', 'أخرى', 'حماية المنتج'],
                     datasets: [{
-                        data: [base, tax, support, others],
-                        backgroundColor: ['#eab308', '#3b82f6', '#f59e0b', '#334155'],
+                        data: [base, tax, support, others, prot],
+                        backgroundColor: ['#eab308', '#3b82f6', '#f59e0b', '#334155', '#ef4444'],
                         borderWidth: 2,
                         borderColor: '#0f172a'
                     }]
