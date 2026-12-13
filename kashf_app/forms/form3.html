@@ -207,6 +207,14 @@ table.cm td.s2{height:19mm}
 /* ---- models ---- */
 @media (max-width:1180px){.crumb{display:none}}
 .sec.off,.paper.off{display:none!important}
+.chs{grid-column:1/-1;display:none;align-items:center;gap:8px;margin:-2px 0 12px;font-size:12.5px;color:var(--muted)}
+.chs.on{display:flex}
+.chs b{font:500 12.5px var(--mono);color:var(--gold2)}
+.chs .sp{flex:1}
+.chs button{width:34px;height:30px;border-radius:8px;border:1px solid var(--line2);background:var(--card2);color:var(--text);font-size:15px}
+.chs button:hover{border-color:var(--gold);color:var(--gold2)}
+.f input[readonly]{opacity:.75;cursor:not-allowed}
+.pclone{display:none}
 body.booted .rv{animation:none!important}
 .f textarea{width:100%;min-height:92px;padding:25px 13px 8px 34px;border-radius:10px;border:1px solid var(--line2);background:rgba(0,0,0,.22);color:var(--text);font:500 14.5px/1.5 var(--ui);outline:0;resize:vertical;transition:border-color .25s,background .25s,box-shadow .35s}
 .f textarea:hover{border-color:var(--line3)}
@@ -355,6 +363,7 @@ body.booted .rv{animation:none!important}
 @page{size:A4;margin:0}
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pclone{display:flex!important;break-before:page;page-break-before:always}
   html,body{height:auto;overflow:visible;background:#fff}
   .fx,.top,.panel,.dock,.toast,.stamp,.shock,.scan,.badge,.glare,svg.defs,.mtabs{display:none!important}
   .app{display:block;height:auto;padding:0!important}
@@ -433,6 +442,8 @@ body.booted .rv{animation:none!important}
         <h2><span class="bx"><svg class="ic"><use href="#i-truck"/></svg></span><span>بيانات المركبة<small>المواصفات والشاصي</small></span><span class="cnt"></span></h2>
         <div class="grid">
           <label class="f full"><input name="v_type" placeholder=" "><span class="lb">نوع المركبة</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
+          <label class="f full"><textarea name="v_chassisList" placeholder=" " dir="ltr" style="font-family:var(--mono);font-size:13px"></textarea><span class="lb">لصق قائمة الشواصي (ورقة لكل شاصي)</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
+          <div class="chs" id="chs"><span id="chsInfo"></span><span class="sp"></span><button type="button" id="chPrev" title="الشاصي السابق">›</button><button type="button" id="chNext" title="الشاصي التالي">‹</button></div>
           <label class="f"><input name="v_model" class="num" placeholder=" "><span class="lb">الطراز</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f"><input name="v_pass" class="num" placeholder=" "><span class="lb">عدد الركاب</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f"><input name="v_chassis" class="num" placeholder=" "><span class="lb">الشاصي</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
@@ -532,9 +543,9 @@ body.booted .rv{animation:none!important}
 const DEFAULTS = {
   labels:{}, model:3,
   v_office:"749", v_declNo:"", v_billNo:"", v_procedure:"", v_importer:"", v_manager:"", v_date:"",
-  v_type:"", v_model:"", v_pass:"", v_chassis:"", v_engine:"", v_color:"", v_fuel:"", v_origin:"", v_load:"", v_cyl:"", v_chassisCar:"", v_axles:"", v_cond:"", v_trans:"", v_note:"", v_manifest:""
+  v_type:"", v_model:"", v_pass:"", v_chassis:"", v_engine:"", v_color:"", v_fuel:"", v_origin:"", v_load:"", v_cyl:"", v_chassisCar:"", v_axles:"", v_cond:"", v_trans:"", v_note:"", v_manifest:"", v_chassisList:""
 };
-const VFIELDS = ["v_office","v_declNo","v_billNo","v_procedure","v_importer","v_manager","v_date","v_type","v_model","v_pass","v_chassis","v_engine","v_color","v_fuel","v_origin","v_load","v_cyl","v_chassisCar","v_axles","v_cond","v_trans","v_note","v_manifest"];
+const VFIELDS = ["v_office","v_declNo","v_billNo","v_procedure","v_importer","v_manager","v_date","v_type","v_model","v_pass","v_chassis","v_engine","v_color","v_fuel","v_origin","v_load","v_cyl","v_chassisCar","v_axles","v_cond","v_trans","v_note","v_manifest","v_chassisList"];
 const KEEP = ["labels","v_office","v_manager"];
 const KEY = "customs-form-model3-v1";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -554,7 +565,23 @@ function load(){
 }
 const fmt = n => n.toLocaleString("en-US",{maximumFractionDigits:3});
 const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let chIdx=0;
+function chassisList(){
+  const seen=new Set(), out=[];
+  String(state.v_chassisList||"").split(/[\s,;،]+/).forEach(x=>{ x=x.trim(); if(x && !seen.has(x)){ seen.add(x); out.push(x); } });
+  return out;
+}
+function chassisSync(){
+  const L=chassisList(); if(chIdx>=L.length) chIdx=Math.max(0,L.length-1);
+  const inp=f.elements.v_chassis, box=$("#chs");
+  if(L.length){
+    box.classList.add("on");
+    $("#chsInfo").innerHTML=`<b>${L.length}</b> شاصي ← <b>${L.length}</b> ورقة عند الطباعة · المعروضة <b>${chIdx+1}</b>`;
+    inp.readOnly=true; inp.value=L[chIdx]; inp.title="يُؤخذ من قائمة الشواصي";
+  } else { box.classList.remove("on"); inp.readOnly=false; inp.title=""; inp.value=state.v_chassis||""; }
+}
 function display(k, v){
+  if(k==="v_chassis"){ const L=chassisList(); if(L.length) return L[Math.min(chIdx,L.length-1)]; }
   if(k==="date"||k==="v_date"){ if(!v) return "      /      /"+new Date().getFullYear(); const [y,m,d]=v.split("-"); return `${d}/${m}/${y}`; }
   if(k==="refDate"||k==="certDate"||k==="invDate"){ if(!v) return ""; const [y,m,d]=v.split("-"); return `${d}/${m}/${y}`; }
   if(k==="declNo") return v || "                    ";
@@ -579,7 +606,7 @@ function meta(){
   $("#chip").classList.toggle("warn",over);
   $("#pgt").textContent = over ? "تجاوز حجم الصفحة" : "صفحة واحدة · A4";
   // completion
-  const FL=VFIELDS, filled=FL.filter(k=>String(state[k]||"").trim()).length, pct=Math.round(filled/FL.length*100);
+  const FL=VFIELDS, filled=FL.filter(k=>String(state[k]||"").trim() || (k==="v_chassis" && chassisList().length)).length, pct=Math.round(filled/FL.length*100);
   $("#ringFg").style.strokeDashoffset = 69.1*(1-pct/100);
   countTo(pct);
   // per-section counters + field ticks
@@ -622,14 +649,14 @@ function hot(input,on){
 /* ---------- inputs ---------- */
 f.addEventListener("input", e=>{
   const t=e.target;
-  if(t.name){ state[t.name]=t.value; paint(t.name); hot(t,true); persist(); }
+  if(t.name){ state[t.name]=t.value; paint(t.name); hot(t,true); persist(); if(t.name==="v_chassisList"){ chassisSync(); paint("v_chassis"); } }
 });
 f.addEventListener("focusin", e=>{ if(e.target.matches("input,textarea")) hot(e.target,true); });
 f.addEventListener("focusout", e=>{ if(e.target.matches("input,textarea")) hot(e.target,false); });
 
 function fillForm(){
   for(const el of f.elements){ if(el.name && state[el.name]!==undefined) el.value=state[el.name]; }
-  paint(); if(typeof applyLabels==="function") applyLabels();
+  chassisSync(); paint(); if(typeof applyLabels==="function") applyLabels();
 }
 
 /* ---------- stepper / scroll spy ---------- */
@@ -756,6 +783,32 @@ labEls.forEach((e,i)=>{
   e.addEventListener("blur",()=>{ if(!e.textContent.trim()){ e.textContent=labDef[i]; if(state.labels) delete state.labels[key]; persist(); syncFormLabel(i); } });
 });
 
+
+/* ---------- قائمة الشواصي: ورقة لكل شاصي عند الطباعة ---------- */
+const stepCh=d=>{ const n=chassisList().length; if(n<2) return; chIdx=(chIdx+d+n)%n; chassisSync(); paint("v_chassis"); };
+$("#chPrev").onclick=()=>stepCh(-1); $("#chNext").onclick=()=>stepCh(1);
+let pclones=[], prevChText=null;
+function restorePrint(){
+  pclones.forEach(c=>c.remove()); pclones=[];
+  if(prevChText!==null){ prevChText=null; paint("v_chassis"); }
+}
+function preparePrint(){
+  restorePrint();
+  const L=chassisList(); if(L.length<2) return;
+  const chEl=el=>el.querySelector('[data-k="v_chassis"]');
+  prevChText=chEl(paper).textContent; chEl(paper).textContent=L[0];
+  let after=paper;
+  L.slice(1).forEach(ch=>{
+    const c=paper.cloneNode(true);
+    c.removeAttribute("id"); c.className="paper pclone";
+    c.querySelectorAll(".badge,.scan,.shock,.stamp,.glare").forEach(e=>e.remove());
+    c.querySelectorAll(".hot").forEach(e=>e.classList.remove("hot"));
+    chEl(c).textContent=ch;
+    after.insertAdjacentElement("afterend",c); after=c; pclones.push(c);
+  });
+}
+addEventListener("beforeprint",preparePrint);
+addEventListener("afterprint",restorePrint);
 
 /* ---------- boot ---------- */
 load(); fillForm(); buildSteps(); applyZoom(); spy();
