@@ -222,6 +222,12 @@ table.cm td.s2{height:19mm}
 .f.ovr input,.f.ovr textarea{border-color:rgba(212,165,78,.55)}
 .f.ovr .lb::after{content:" ●";color:var(--gold)}
 .pclone{display:none}
+.paper .vinfo > div{position:relative}
+.paper .vinfo > div[data-mv]:hover{outline:1px dashed rgba(212,165,78,.85);outline-offset:2px;z-index:2}
+.paper .mv-h{position:absolute;left:-7px;top:-9px;width:16px;height:16px;border-radius:5px;background:#d4a54e;border:2px solid #fff;cursor:grab;display:none;touch-action:none;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.4);background-image:radial-gradient(#fff 1.2px,transparent 1.5px);background-size:5px 5px;background-position:center}
+.paper .vinfo > div[data-mv]:hover .mv-h,.paper .mv-h.drag{display:block}
+.paper .mv-h:active{cursor:grabbing}
+@media (pointer:coarse){.paper .mv-h{display:block;opacity:.7}}
 .st3{position:absolute;z-index:3;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 .st3 img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
 .st3.sel{outline:1.5px dashed #d4a54e;outline-offset:2px}
@@ -412,6 +418,8 @@ body.booted .rv{animation:none!important}
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .st3{outline:none!important}
+  .mv-h{display:none!important}
+  .paper .vinfo > div[data-mv]:hover{outline:none!important}
   .st3 .st-h,.st-tool{display:none!important}
   .pclone{display:flex!important}
   .pclone~.pclone{break-before:page;page-break-before:always}
@@ -492,6 +500,7 @@ body.booted .rv{animation:none!important}
           <label class="f full"><input name="v_manager" placeholder=" "><span class="lb">المدير المفوض</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f fixed"><input name="v_date" type="date" placeholder=" "><span class="lb">تاريخ البيان</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
         </div>
+        <button type="button" class="add" id="mvReset" style="display:none;margin-bottom:12px">إعادة مواضع نصوص الرأس إلى الأصل</button>
       </section>
       <section class="sec" id="v2" data-m="3" data-step="المركبة" data-icon="i-truck" style="--i:1">
         <h2><span class="bx"><svg class="ic"><use href="#i-truck"/></svg></span><span>بيانات المركبة<small>المواصفات والشاصي</small></span><span class="cnt"></span></h2>
@@ -539,14 +548,14 @@ body.booted .rv{animation:none!important}
         </div>
         <div class="rule"></div>
         <div class="vinfo">
-          <div style="grid-area:1/1"><span data-lbl="v_office">المكتب الكمركي</span> <span data-k="v_office"></span></div>
-          <div class="t" style="grid-area:1/2;justify-self:start;position:relative;z-index:1"><span data-lbl="v_title">استمارة الكشف</span></div>
-          <div class="w imp" style="grid-area:1/2/2/4"><span data-lbl="v_importer">اسم المستورد /</span> <span data-k="v_importer"></span></div>
-          <div style="grid-area:2/1"><span data-lbl="v_declNo">رقم البيان</span> <span data-k="v_declNo" class="dl"></span></div>
-          <div class="w" style="grid-area:2/3"><span data-lbl="v_manager">المدير المفوض /</span> <span data-k="v_manager"></span></div>
-          <div style="grid-area:3/1"><span data-lbl="v_billNo">رقم وثيقة الشحن</span> <span data-k="v_billNo" class="dl"></span></div>
-          <div class="nw" style="grid-area:3/2"><span data-lbl="v_procedure">رقم الاجراء الموحد</span> <span data-k="v_procedure" class="dl"></span></div>
-          <div style="grid-area:3/3"><span data-lbl="v_date">تاريخ البيان</span> <span data-k="v_date" style="white-space:pre"></span></div>
+          <div data-mv="office" style="grid-area:1/1"><span data-lbl="v_office">المكتب الكمركي</span> <span data-k="v_office"></span></div>
+          <div data-mv="title" class="t" style="grid-area:1/2;justify-self:start;position:relative;z-index:1"><span data-lbl="v_title">استمارة الكشف</span></div>
+          <div data-mv="importer" class="w imp" style="grid-area:1/2/2/4"><span data-lbl="v_importer">اسم المستورد /</span> <span data-k="v_importer"></span></div>
+          <div data-mv="declNo" style="grid-area:2/1"><span data-lbl="v_declNo">رقم البيان</span> <span data-k="v_declNo" class="dl"></span></div>
+          <div data-mv="manager" class="w" style="grid-area:2/3"><span data-lbl="v_manager">المدير المفوض /</span> <span data-k="v_manager"></span></div>
+          <div data-mv="billNo" style="grid-area:3/1"><span data-lbl="v_billNo">رقم وثيقة الشحن</span> <span data-k="v_billNo" class="dl"></span></div>
+          <div data-mv="procedure" class="nw" style="grid-area:3/2"><span data-lbl="v_procedure">رقم الاجراء الموحد</span> <span data-k="v_procedure" class="dl"></span></div>
+          <div data-mv="date" style="grid-area:3/3"><span data-lbl="v_date">تاريخ البيان</span> <span data-k="v_date" style="white-space:pre"></span></div>
         </div>
         <div class="rule"></div>
         <table class="vt"><colgroup><col style="width:20%"><col style="width:30%"><col style="width:20%"><col style="width:30%"></colgroup><tbody>
@@ -886,7 +895,7 @@ function makeSheet(ch,cls){
     const k=el.dataset.k;
     el.textContent = k==="v_chassis" ? ch : (o[k]!==undefined ? o[k] : baseText(k));
   });
-  c.querySelectorAll(".st-h").forEach(e=>e.remove());
+  c.querySelectorAll(".st-h,.mv-h").forEach(e=>e.remove());
   c.querySelectorAll(".st3").forEach(e=>{ e.removeAttribute("id"); e.classList.remove("sel"); e.style.pointerEvents="none"; });
   c.querySelectorAll("[contenteditable]").forEach(e=>e.removeAttribute("contenteditable"));
   c.querySelectorAll("[data-lab]").forEach(e=>{ e.removeAttribute("data-lab"); e.removeAttribute("title"); });
@@ -1046,6 +1055,30 @@ document.addEventListener("pointerdown",e=>{ if(stEl && !stEl.contains(e.target)
 addEventListener("keydown",e=>{ if(e.key==="Escape") stSelect(false); });
 try{ ST=JSON.parse(localStorage.getItem(ST_KEY)||"null"); }catch(e){ ST=null; }
 if(ST && ST.orig) stRender(); else ST=null;
+
+/* ---------- مربعات الرأس (المكتب، المستورد، ...): تُحرَّك بحرية وتُحفظ كمعلومة ثابتة ---------- */
+const MV_KEY="kashf-layout:form3";
+let MV={}; try{ MV=JSON.parse(localStorage.getItem(MV_KEY)||"{}")||{}; }catch(e){ MV={}; }
+const mvSave=()=>{ try{ localStorage.setItem(MV_KEY,JSON.stringify(MV)); }catch(e){} };
+function mvApply(){
+  $$(".paper:not(.pclone) .vinfo > div[data-mv]").forEach(el=>{
+    const o=MV[el.dataset.mv]; el.style.transform = o ? `translate(${o[0]}mm,${o[1]}mm)` : "";
+  });
+  $("#mvReset").style.display = Object.keys(MV).length ? "" : "none";
+}
+$$("#paper .vinfo > div[data-mv]").forEach(el=>{
+  const h=document.createElement("i"); h.className="mv-h"; h.title="اسحب لتحريك هذا المربع"; el.appendChild(h);
+  h.addEventListener("pointerdown",e=>{
+    e.preventDefault(); e.stopPropagation();
+    const key=el.dataset.mv, pr=paper.getBoundingClientRect(), mm=210/pr.width, o0=MV[key]||[0,0], sx=e.clientX, sy=e.clientY, t3=use3d;
+    use3d=false; resetTilt(); h.classList.add("drag"); h.setPointerCapture(e.pointerId);
+    const mv=ev=>{ MV[key]=[Math.round((o0[0]+(ev.clientX-sx)*mm)*10)/10, Math.round((o0[1]+(ev.clientY-sy)*mm)*10)/10]; mvApply(); };
+    const up=()=>{ h.removeEventListener("pointermove",mv); h.removeEventListener("pointerup",up); h.removeEventListener("pointercancel",up); h.classList.remove("drag"); use3d=t3; mvSave(); };
+    h.addEventListener("pointermove",mv); h.addEventListener("pointerup",up); h.addEventListener("pointercancel",up);
+  });
+});
+$("#mvReset").onclick=()=>{ MV={}; mvSave(); mvApply(); };
+mvApply();
 
 /* ---------- boot ---------- */
 load(); fillForm(); buildSteps(); applyZoom(); spy();
