@@ -273,10 +273,11 @@ body.booted .rv{animation:none!important}
 .paper .logo img{height:27mm}
 .paper .asy{width:68mm}
 .paper .rule{height:1.6pt;background:#000;margin:1.5mm 0 0}
-.paper .vinfo{display:grid;grid-template-columns:28% 31% 1fr;column-gap:3mm;row-gap:2.4mm;padding:2.6mm 1mm 2.8mm;font-size:12pt}
+.paper .vinfo{display:grid;grid-template-columns:26% 31% 1fr;column-gap:3mm;row-gap:2.4mm;padding:2.6mm 1mm 2.8mm;font-size:12pt}
 .paper .vinfo > div{min-width:0;white-space:nowrap}
-.paper .vinfo .t{text-align:start;font-size:14.5pt}
-.paper .vinfo .w{white-space:nowrap}
+.paper .vinfo .t{text-align:start;font-size:14pt}
+.paper .vinfo .w{white-space:normal;line-height:1.35}
+.paper .vinfo .imp::before{content:"";float:right;width:35mm;height:1px}
 .paper .vinfo .nw{white-space:nowrap}
 .paper [data-k].dl{display:inline-block;min-width:14mm}
 .paper [data-k].dl:empty::before{content:"..........";letter-spacing:.4pt;font-weight:normal}
@@ -540,7 +541,7 @@ body.booted .rv{animation:none!important}
         <div class="vinfo">
           <div style="grid-area:1/1"><span data-lbl="v_office">المكتب الكمركي</span> <span data-k="v_office"></span></div>
           <div class="t" style="grid-area:1/2;justify-self:start;position:relative;z-index:1"><span data-lbl="v_title">استمارة الكشف</span></div>
-          <div class="w" style="grid-area:1/2/2/4;padding-inline-start:38mm"><span data-lbl="v_importer">اسم المستورد /</span> <span data-k="v_importer"></span></div>
+          <div class="w imp" style="grid-area:1/2/2/4"><span data-lbl="v_importer">اسم المستورد /</span> <span data-k="v_importer"></span></div>
           <div style="grid-area:2/1"><span data-lbl="v_declNo">رقم البيان</span> <span data-k="v_declNo" class="dl"></span></div>
           <div class="w" style="grid-area:2/3"><span data-lbl="v_manager">المدير المفوض /</span> <span data-k="v_manager"></span></div>
           <div style="grid-area:3/1"><span data-lbl="v_billNo">رقم وثيقة الشحن</span> <span data-k="v_billNo" class="dl"></span></div>
@@ -666,13 +667,7 @@ function paint(onlyKey){
     else{ v=display(k, state[k]||""); if(k!=="v_chassis"){ const ov=(OV()[curCh()]||{})[k]; if(ov!==undefined) v=ov; } }
     if(el.textContent!==v){ el.textContent=v; if(onlyKey && state.fmt) delete state.fmt["k:"+k]; if(onlyKey){ el.classList.remove("ink"); void el.offsetWidth; el.classList.add("ink"); } }
   });
-  meta(); fitInfo(); if(typeof restoreFmt==="function") restoreFmt();
-}
-function fitInfo(root){
-  (root||paper).querySelectorAll(".vinfo > div:not(.t)").forEach(el=>{
-    el.style.fontSize=""; let sz=12;
-    while(el.scrollWidth>el.clientWidth+1 && sz>8){ sz-=.5; el.style.fontSize=sz+"pt"; }
-  });
+  meta(); if(typeof restoreFmt==="function") restoreFmt();
 }
 let shownPct=0;
 function meta(){
@@ -905,7 +900,6 @@ function preparePrint(){
   if(L.length<2 && !hasOv) return;
   let after=paper;
   L.forEach(ch=>{ const c=makeSheet(ch,"pclone"); after.insertAdjacentElement("afterend",c); after=c; pclones.push(c); });
-  pclones.forEach(c=>{ const o=c.style.cssText; c.style.cssText="display:flex;position:absolute;left:-9999px;top:0;visibility:hidden"; fitInfo(c); c.style.cssText=o+";"; });
   document.body.classList.add("multi-print");
 }
 addEventListener("beforeprint",preparePrint);
@@ -942,7 +936,7 @@ function openPreview(keepScroll){
     item.querySelector(".pv-rst").onclick=()=>{ delete OV()[ch]; persist(); openPreview(true); };
     body.appendChild(item);
   });
-  pv.classList.add("on"); body.querySelectorAll(".pvsheet").forEach(c=>fitInfo(c)); body.scrollTop=st;
+  pv.classList.add("on"); body.scrollTop=st;
 }
 const closePreview=()=>{ pv.classList.remove("on"); chassisSync(); paint(); };
 $("#preview").onclick=()=>{ document.activeElement && document.activeElement.blur(); openPreview(); };
@@ -1054,7 +1048,7 @@ try{ ST=JSON.parse(localStorage.getItem(ST_KEY)||"null"); }catch(e){ ST=null; }
 if(ST && ST.orig) stRender(); else ST=null;
 
 /* ---------- boot ---------- */
-load(); fillForm(); buildSteps(); applyZoom(); spy(); document.fonts && document.fonts.ready.then(()=>fitInfo());
+load(); fillForm(); buildSteps(); applyZoom(); spy();
 setTimeout(()=>paper.classList.add("ready"),2100);
 addEventListener("load",()=>{spy();setTimeout(spy,1500);});
 document.fonts && document.fonts.ready.then(applyZoom);
