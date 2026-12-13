@@ -37,6 +37,7 @@ KASHF_DIR = os.path.join(BASE_DIR, "forms")
 FORMS = [
     ("/", "index.html", "استمارة الكشف", "customs-form-v2"),
     ("/form2", "form2.html", "استمارة كشف نموذج 2", "customs-form-model2-v1"),
+    ("/form3", "form3.html", "استمارة كشف نموذج 3", "customs-form-model3-v1"),
 ]
 MAX_DOC_BYTES = 300_000      # حد حجم الورقة المحفوظة الواحدة
 MAX_DOCS_PER_USER = 3000
@@ -318,6 +319,12 @@ def form2():
     return render_form(1)
 
 
+@app.route("/form3")
+@login_required
+def form3():
+    return render_form(2)
+
+
 def render_form(idx):
     form_path, filename, _, form_key = FORMS[idx]
     u = g.user
@@ -414,7 +421,8 @@ def doc_summary(data):
         d = json.loads(data)
     except ValueError:
         return ""
-    parts = [d.get("material"), d.get("company"), d.get("declNo") and f"بيان {d.get('declNo')}"]
+    decl = d.get("declNo") or d.get("v_declNo")
+    parts = [d.get("material") or d.get("v_type"), d.get("company") or d.get("v_importer"), decl and f"بيان {decl}"]
     return " · ".join(str(p).strip() for p in parts if p and str(p).strip())
 
 
