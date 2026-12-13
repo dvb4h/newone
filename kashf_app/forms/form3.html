@@ -222,6 +222,25 @@ table.cm td.s2{height:19mm}
 .f.ovr input,.f.ovr textarea{border-color:rgba(212,165,78,.55)}
 .f.ovr .lb::after{content:" ●";color:var(--gold)}
 .pclone{display:none}
+.st3{position:absolute;z-index:3;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+.st3 img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+.st3.sel{outline:1.5px dashed #d4a54e;outline-offset:2px}
+.st3 .st-h{display:none;position:absolute;right:-9px;bottom:-9px;width:16px;height:16px;border-radius:50%;background:#d4a54e;border:2px solid #fff;cursor:nwse-resize;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.st3.sel .st-h{display:block}
+.st-tool{position:fixed;left:24px;top:84px;z-index:70;width:262px;padding:14px;border-radius:14px;border:1px solid var(--line3);background:rgba(20,23,29,.96);backdrop-filter:blur(16px);box-shadow:0 24px 60px -12px rgba(0,0,0,.8);color:var(--text);font-size:13px;display:none;direction:rtl}
+.st-tool.on{display:block}
+.st-tool .st-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:13.5px}
+.st-tool .x{border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer}
+.st-tool label.chk{display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer}
+.st-tool label.chk input{accent-color:var(--gold);width:16px;height:16px}
+.st-tool .rg{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px;margin-bottom:9px;color:var(--muted);font-size:12px}
+.st-tool .rg input{accent-color:var(--gold);width:100%}
+.st-tool .bt{display:flex;gap:8px;margin-top:12px}
+.st-tool .bt button{flex:1;height:34px;border-radius:9px;border:1px solid var(--line2);background:var(--card2);color:var(--text);font-size:12.5px;cursor:pointer}
+.st-tool .bt button:hover{border-color:var(--gold);color:var(--gold2)}
+.st-tool .bt .danger:hover{border-color:var(--bad);color:var(--bad)}
+.st-tool .note{font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.5}
+@media (max-width:1000px){.st-tool{left:12px;right:12px;width:auto;top:auto;bottom:76px}}
 .pv{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:rgba(8,9,11,.97);backdrop-filter:blur(8px)}
 .pv.on{display:flex}
 .pv-bar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--line2);background:rgba(18,20,25,.92);flex-wrap:wrap}
@@ -259,8 +278,8 @@ body.booted .rv{animation:none!important}
 .paper .vinfo .t{text-align:center;font-size:14.5pt}
 .paper .vinfo .w{white-space:normal;line-height:1.3}
 .paper .vinfo .nw{white-space:nowrap}
-.paper [data-k].dl{display:inline-block;min-width:26mm}
-.paper [data-k].dl:empty::before{content:"....................";letter-spacing:.4pt;font-weight:normal}
+.paper [data-k].dl{display:inline-block;min-width:20mm}
+.paper [data-k].dl:empty::before{content:"..............";letter-spacing:.4pt;font-weight:normal}
 .paper table.vt{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:4mm;border:1.4pt solid #000}
 .paper table.vt td{border:1pt solid #000;height:8.3mm;padding:0 2.5mm;font-size:12pt;vertical-align:middle;text-align:right;overflow:hidden}
 .paper .vnote{position:relative;border:1pt solid #000;margin-top:4.5mm;height:23mm;padding:5.5mm 3mm 1mm;font-size:12.5pt;white-space:pre-wrap;overflow:hidden}
@@ -391,6 +410,8 @@ body.booted .rv{animation:none!important}
 @page{size:A4;margin:0}
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .st3{outline:none!important}
+  .st3 .st-h,.st-tool{display:none!important}
   .pclone{display:flex!important}
   .pclone~.pclone{break-before:page;page-break-before:always}
   body.multi-print #paper{display:none!important}
@@ -447,6 +468,7 @@ body.booted .rv{animation:none!important}
     <span class="pg"><i class="dot"></i><span class="pgt" id="pgt">صفحة واحدة · A4</span></span>
   </div>
   <button class="btn" id="clear" type="button" style="animation-delay:.5s"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">شحنة جديدة</span></button>
+  <button class="btn" id="stampBtn" type="button" title="إضافة ختم أو شعار وتحريكه على الورقة"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl">ختم / شعار</span></button>
   <button class="btn" id="preview" type="button" title="معاينة الأوراق وتعديلها قبل الطباعة"><svg class="ic"><use href="#i-eye"/></svg><span class="lbl">معاينة</span></button>
   <button class="btn gold" id="print" type="button" style="animation-delay:.6s"><svg class="ic"><use href="#i-print"/></svg><span class="lbl">طباعة</span><kbd>Ctrl P</kbd></button>
 </header>
@@ -811,7 +833,7 @@ function resetTilt(){ tilt.style.transform=""; }
 desk.addEventListener("pointermove",e=>{
   const pr=paper.getBoundingClientRect();
   paper.style.setProperty("--gx",((e.clientX-pr.left)/pr.width*100)+"%"); paper.style.setProperty("--gy",((e.clientY-pr.top)/pr.height*100)+"%");
-  if(!use3d||printing) return;
+  if(!use3d||printing||document.querySelector(".st3.sel")) return;
   const r=desk.getBoundingClientRect(), nx=(e.clientX-r.left)/r.width-.5, ny=(e.clientY-r.top)/r.height-.5;
   tilt.style.transform=`rotateY(${(-nx*7).toFixed(2)}deg) rotateX(${(ny*5).toFixed(2)}deg)`;
 });
@@ -863,6 +885,8 @@ function makeSheet(ch,cls){
     const k=el.dataset.k;
     el.textContent = k==="v_chassis" ? ch : (o[k]!==undefined ? o[k] : baseText(k));
   });
+  c.querySelectorAll(".st-h").forEach(e=>e.remove());
+  c.querySelectorAll(".st3").forEach(e=>{ e.removeAttribute("id"); e.classList.remove("sel"); e.style.pointerEvents="none"; });
   c.querySelectorAll("[contenteditable]").forEach(e=>e.removeAttribute("contenteditable"));
   c.querySelectorAll("[data-lab]").forEach(e=>{ e.removeAttribute("data-lab"); e.removeAttribute("title"); });
   return c;
@@ -918,6 +942,109 @@ $("#preview").onclick=()=>{ document.activeElement && document.activeElement.blu
 $("#pvBack").onclick=closePreview;
 $("#pvPrint").onclick=()=>window.print();
 addEventListener("keydown",e=>{ if(e.key==="Escape" && pv.classList.contains("on")) closePreview(); });
+
+/* ---------- ختم / شعار: إزالة الخلفية + تحريك حر (من المعلومات الثابتة، يبقى مع «شحنة جديدة») ---------- */
+const ST_KEY="kashf-stamp:form3";
+let ST=null, stEl=null, stProc=null;
+function stSave(){ try{ localStorage.setItem(ST_KEY,JSON.stringify(ST)); $("#stMsg").textContent=""; }catch(e){ $("#stMsg").textContent="تعذّر حفظ الصورة (حجمها كبير). جرّب صورة أصغر."; } }
+function stLoadFile(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader(); fr.onerror=rej;
+    fr.onload=()=>{ const im=new Image(); im.onerror=rej; im.onload=()=>{
+      const M=900, k=Math.min(1,M/Math.max(im.width,im.height)), c=document.createElement("canvas");
+      c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+      res(/png|gif|webp/i.test(file.type)?c.toDataURL("image/png"):c.toDataURL("image/jpeg",.92));
+    }; im.src=fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
+function stRemoveBg(src,tol){
+  return new Promise(res=>{
+    const im=new Image(); im.onload=()=>{
+      const w=im.width,h=im.height, c=document.createElement("canvas"); c.width=w; c.height=h;
+      const x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(im,0,0);
+      const d=x.getImageData(0,0,w,h), p=d.data, R=[],G=[],B=[];
+      const samp=(xx,yy)=>{ const i=(yy*w+xx)*4; if(p[i+3]>200){ R.push(p[i]); G.push(p[i+1]); B.push(p[i+2]); } };
+      for(let i=0;i<w;i+=2){ samp(i,0); samp(i,h-1); } for(let j=0;j<h;j+=2){ samp(0,j); samp(w-1,j); }
+      const med=a=>{ a.sort((m,n)=>m-n); return a.length?a[a.length>>1]:255; };
+      const br=med(R), bg=med(G), bb=med(B);
+      const lo=10+tol*.9, hi=lo+45+tol*.5;
+      let x0=w,y0=h,x1=-1,y1=-1;
+      for(let j=0;j<h;j++) for(let i=0;i<w;i++){
+        const k=(j*w+i)*4, dr=p[k]-br, dg=p[k+1]-bg, db=p[k+2]-bb;
+        const dist=Math.sqrt(dr*dr+dg*dg+db*db)/1.732;
+        let a=(dist-lo)/(hi-lo); a=a<0?0:a>1?1:a; a=a*a*(3-2*a);
+        if(a>0.02 && a<1){ for(let q=0;q<3;q++){ const bgc=q===0?br:q===1?bg:bb, v=(p[k+q]-bgc*(1-a))/a; p[k+q]=v<0?0:v>255?255:v; } }
+        p[k+3]=Math.min(p[k+3],Math.round(a*255));
+        if(p[k+3]>12){ if(i<x0)x0=i; if(i>x1)x1=i; if(j<y0)y0=j; if(j>y1)y1=j; }
+      }
+      x.putImageData(d,0,0);
+      if(x1<0){ res(src); return; }
+      const cw=x1-x0+1, ch=y1-y0+1, o=document.createElement("canvas"); o.width=cw; o.height=ch;
+      o.getContext("2d").drawImage(c,x0,y0,cw,ch,0,0,cw,ch); res(o.toDataURL("image/png"));
+    }; im.src=src;
+  });
+}
+async function stRender(){
+  if(!ST) return;
+  if(!stEl){
+    stEl=document.createElement("div"); stEl.className="st3"; stEl.id="st3";
+    stEl.innerHTML='<img alt=""><span class="st-h"></span>';
+    stEl.addEventListener("pointerdown",stDown); paper.appendChild(stEl);
+  }
+  const tk=stProc={}; const src=ST.rm ? await stRemoveBg(ST.orig,ST.tol) : ST.orig;
+  if(tk!==stProc) return;
+  stEl.querySelector("img").src=src; stPlace();
+}
+function stPlace(){ if(!stEl||!ST) return; Object.assign(stEl.style,{left:ST.x+"%",top:ST.y+"%",width:ST.w+"%",transform:`rotate(${ST.rot}deg)`}); }
+function stSelect(on){
+  if(!stEl) return; stEl.classList.toggle("sel",on); if(on) resetTilt(); $("#stTool").classList.toggle("on",on);
+  if(on){ $("#stRm").checked=!!ST.rm; $("#stTol").value=ST.tol; $("#stW").value=ST.w; $("#stRot").value=ST.rot; $("#stTolRow").style.display=ST.rm?"grid":"none"; }
+}
+function stDown(e){
+  if(e.button>0) return; e.preventDefault(); stSelect(true);
+  const pr=paper.getBoundingClientRect(), r=stEl.getBoundingClientRect(), resize=e.target.classList.contains("st-h");
+  const cx=r.left+r.width/2, cy=r.top+r.height/2, d0=Math.hypot(e.clientX-cx,e.clientY-cy)||1;
+  const x0=ST.x,y0=ST.y,w0=ST.w, sx=e.clientX, sy=e.clientY, t3=use3d; use3d=false; resetTilt();
+  stEl.setPointerCapture(e.pointerId);
+  const mv=ev=>{
+    if(resize){ ST.w=Math.max(4,Math.min(90,w0*Math.hypot(ev.clientX-cx,ev.clientY-cy)/d0)); $("#stW").value=ST.w; }
+    else{ ST.x=x0+(ev.clientX-sx)/pr.width*100; ST.y=y0+(ev.clientY-sy)/pr.height*100; }
+    stPlace();
+  };
+  const up=()=>{ stEl.removeEventListener("pointermove",mv); stEl.removeEventListener("pointerup",up); stEl.removeEventListener("pointercancel",up); use3d=t3; stSave(); };
+  stEl.addEventListener("pointermove",mv); stEl.addEventListener("pointerup",up); stEl.addEventListener("pointercancel",up);
+}
+async function stSetImage(file){
+  try{
+    const orig=await stLoadFile(file);
+    ST=Object.assign({x:58,y:62,w:22,rot:0,rm:true,tol:35},ST||{},{orig});
+    stSave(); await stRender(); stSelect(true); stEl.scrollIntoView({block:"center",behavior:"smooth"});
+  }catch(e){ $("#stMsg").textContent="تعذّر فتح هذه الصورة."; }
+}
+const stTool=document.createElement("div"); stTool.className="st-tool"; stTool.id="stTool";
+stTool.innerHTML=`<div class="st-row"><b>الختم / الشعار</b><button type="button" class="x" id="stClose" title="إغلاق">✕</button></div>
+ <label class="chk"><input type="checkbox" id="stRm">إزالة الخلفية تلقائيًا</label>
+ <div class="rg" id="stTolRow"><span>حساسية الإزالة</span><input type="range" id="stTol" min="0" max="100"></div>
+ <div class="rg"><span>الحجم</span><input type="range" id="stW" min="4" max="90" step=".5"></div>
+ <div class="rg"><span>التدوير</span><input type="range" id="stRot" min="-180" max="180"></div>
+ <div class="bt"><button type="button" id="stChange">تغيير الصورة</button><button type="button" class="danger" id="stDel">حذف</button></div>
+ <div class="note">اسحب الصورة على الورقة لتحريكها، واسحب النقطة الذهبية لتغيير حجمها. تُحفظ كمعلومة ثابتة وتظهر على كل الأوراق.</div><div class="note" id="stMsg" style="color:var(--bad)"></div>`;
+document.body.appendChild(stTool);
+const stFile=document.createElement("input"); stFile.type="file"; stFile.accept="image/*"; stFile.hidden=true; document.body.appendChild(stFile);
+stFile.onchange=()=>{ if(stFile.files[0]) stSetImage(stFile.files[0]); stFile.value=""; };
+$("#stampBtn").onclick=()=>{ if(!ST) stFile.click(); else{ stSelect(true); stEl.scrollIntoView({block:"center",behavior:"smooth"}); } };
+$("#stChange").onclick=()=>stFile.click();
+$("#stClose").onclick=()=>stSelect(false);
+$("#stDel").onclick=()=>{ if(!confirm("حذف الختم / الشعار؟")) return; ST=null; try{ localStorage.removeItem(ST_KEY); }catch(e){} stEl&&stEl.remove(); stEl=null; stSelect(false); };
+$("#stRm").onchange=e=>{ ST.rm=e.target.checked; $("#stTolRow").style.display=ST.rm?"grid":"none"; stSave(); stRender(); };
+let stTimer; $("#stTol").oninput=e=>{ ST.tol=+e.target.value; clearTimeout(stTimer); stTimer=setTimeout(()=>{ stSave(); stRender(); },140); };
+$("#stW").oninput=e=>{ ST.w=+e.target.value; stPlace(); stSave(); };
+$("#stRot").oninput=e=>{ ST.rot=+e.target.value; stPlace(); stSave(); };
+document.addEventListener("pointerdown",e=>{ if(stEl && !stEl.contains(e.target) && !stTool.contains(e.target) && e.target.id!=="stampBtn" && !e.target.closest("#stampBtn")) stSelect(false); });
+addEventListener("keydown",e=>{ if(e.key==="Escape") stSelect(false); });
+try{ ST=JSON.parse(localStorage.getItem(ST_KEY)||"null"); }catch(e){ ST=null; }
+if(ST && ST.orig) stRender(); else ST=null;
 
 /* ---------- boot ---------- */
 load(); fillForm(); buildSteps(); applyZoom(); spy();
