@@ -215,6 +215,26 @@ table.cm td.s2{height:19mm}
 .chs button:hover{border-color:var(--gold);color:var(--gold2)}
 .f input[readonly]{opacity:.75;cursor:not-allowed}
 .pclone{display:none}
+.pv{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:rgba(8,9,11,.97);backdrop-filter:blur(8px)}
+.pv.on{display:flex}
+.pv-bar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--line2);background:rgba(18,20,25,.92);flex-wrap:wrap}
+.pv-bar b{font-size:14.5px}
+.pv-bar .hint{font-size:12px;color:var(--dim)}
+.pv-bar .sp,.pv-cap .sp{flex:1}
+.pv-body{flex:1;overflow:auto;padding:20px 12px 70px}
+.pv-item{max-width:1100px;margin:0 auto 28px}
+.pv-cap{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.pv-cap b{color:var(--text)}
+.pv-cap code{font:500 12px var(--mono);color:var(--gold2)}
+.pv-mod{display:none;font-size:11.5px;color:#1b1407;background:var(--gold);padding:1px 9px;border-radius:999px;font-weight:600}
+.pv-mod.on{display:inline-block}
+.pv-cap button{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--line2);background:var(--card2);color:var(--text);font-size:12px}
+.pv-cap button:hover{border-color:var(--gold);color:var(--gold2)}
+.pv-w{display:flex;justify-content:center}
+.pv-w .paper{flex:none;animation:none;direction:rtl;box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
+.pv-ed{outline:0;cursor:text;border-radius:2px}
+.pv-ed:hover{background:rgba(212,165,78,.16)}
+.pv-ed:focus{background:#fff3c4}
 body.booted .rv{animation:none!important}
 .f textarea{width:100%;min-height:92px;padding:25px 13px 8px 34px;border-radius:10px;border:1px solid var(--line2);background:rgba(0,0,0,.22);color:var(--text);font:500 14.5px/1.5 var(--ui);outline:0;resize:vertical;transition:border-color .25s,background .25s,box-shadow .35s}
 .f textarea:hover{border-color:var(--line3)}
@@ -222,28 +242,28 @@ body.booted .rv{animation:none!important}
 .f textarea:focus + .lb,.f textarea:not(:placeholder-shown) + .lb{top:7px;transform:scale(.8)}
 .f textarea:focus + .lb{color:var(--gold)}
 /* ---- model 3 sheet ---- */
-#paper .hdr{align-items:center;justify-content:space-between;gap:5mm;padding:0 0 1mm;border:0}
-#paper .mn{width:70mm;font-size:19pt;line-height:1.6}
-#paper .logo img{height:27mm}
-#paper .asy{width:68mm}
-#paper .rule{height:1.6pt;background:#000;margin:1.5mm 0 0}
-#paper .vinfo{display:grid;grid-template-columns:29% 25% 1fr;column-gap:3mm;row-gap:2.4mm;padding:2.6mm 1mm 2.8mm;font-size:12pt}
-#paper .vinfo > div{min-width:0}
-#paper .vinfo .t{text-align:center;font-size:14.5pt}
-#paper .vinfo .w{white-space:normal;line-height:1.3}
-#paper [data-k].dl{display:inline-block;min-width:26mm}
-#paper [data-k].dl:empty::before{content:"....................";letter-spacing:.4pt;font-weight:normal}
-#paper table.vt{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:4mm;border:1.4pt solid #000}
-#paper table.vt td{border:1pt solid #000;height:8.3mm;padding:0 2.5mm;font-size:12pt;vertical-align:middle;text-align:right;overflow:hidden}
-#paper .vnote{position:relative;border:1pt solid #000;margin-top:4.5mm;height:23mm;padding:5.5mm 3mm 1mm;font-size:12.5pt;white-space:pre-wrap;overflow:hidden}
-#paper .vnote .nl{position:absolute;top:.8mm;right:2.5mm;font-size:8.5pt;font-weight:normal}
-#paper table.vc{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:4.5mm}
-#paper table.vc td{border:1pt solid #000;text-align:center;vertical-align:top;font-size:11.5pt;padding:.7mm 2mm;height:7mm}
-#paper table.vc td.bar{background:#9cc6ea;height:7mm;font-size:12pt;border-bottom-width:1.2pt}
-#paper table.vc td.sg{height:27mm}
-#paper .vman{border:1pt solid #000;margin-top:4.5mm;flex:1 1 30mm;min-height:26mm;display:flex;flex-direction:column;overflow:hidden}
-#paper .vman .ml{text-align:center;font-size:12pt;border-bottom:1pt solid #000;padding:.8mm;font-weight:normal}
-#paper .vman .mv{padding:2.5mm 3mm;font-size:12.5pt;white-space:pre-wrap;overflow:hidden}
+.paper .hdr{align-items:center;justify-content:space-between;gap:5mm;padding:0 0 1mm;border:0}
+.paper .mn{width:70mm;font-size:19pt;line-height:1.6}
+.paper .logo img{height:27mm}
+.paper .asy{width:68mm}
+.paper .rule{height:1.6pt;background:#000;margin:1.5mm 0 0}
+.paper .vinfo{display:grid;grid-template-columns:29% 25% 1fr;column-gap:3mm;row-gap:2.4mm;padding:2.6mm 1mm 2.8mm;font-size:12pt}
+.paper .vinfo > div{min-width:0}
+.paper .vinfo .t{text-align:center;font-size:14.5pt}
+.paper .vinfo .w{white-space:normal;line-height:1.3}
+.paper [data-k].dl{display:inline-block;min-width:26mm}
+.paper [data-k].dl:empty::before{content:"....................";letter-spacing:.4pt;font-weight:normal}
+.paper table.vt{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:4mm;border:1.4pt solid #000}
+.paper table.vt td{border:1pt solid #000;height:8.3mm;padding:0 2.5mm;font-size:12pt;vertical-align:middle;text-align:right;overflow:hidden}
+.paper .vnote{position:relative;border:1pt solid #000;margin-top:4.5mm;height:23mm;padding:5.5mm 3mm 1mm;font-size:12.5pt;white-space:pre-wrap;overflow:hidden}
+.paper .vnote .nl{position:absolute;top:.8mm;right:2.5mm;font-size:8.5pt;font-weight:normal}
+.paper table.vc{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:4.5mm}
+.paper table.vc td{border:1pt solid #000;text-align:center;vertical-align:top;font-size:11.5pt;padding:.7mm 2mm;height:7mm}
+.paper table.vc td.bar{background:#9cc6ea;height:7mm;font-size:12pt;border-bottom-width:1.2pt}
+.paper table.vc td.sg{height:27mm}
+.paper .vman{border:1pt solid #000;margin-top:4.5mm;flex:1 1 30mm;min-height:26mm;display:flex;flex-direction:column;overflow:hidden}
+.paper .vman .ml{text-align:center;font-size:12pt;border-bottom:1pt solid #000;padding:.8mm;font-weight:normal}
+.paper .vman .mv{padding:2.5mm 3mm;font-size:12.5pt;white-space:pre-wrap;overflow:hidden}
 .pair{display:flex;justify-content:center;flex-wrap:wrap;gap:0 4mm}
 .c{text-align:center}
 [data-k]{unicode-bidi:isolate;background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-position:100% 85%;background-size:0% 70%;transition:background-size .5s var(--out);padding:0 1px}
@@ -363,7 +383,10 @@ body.booted .rv{animation:none!important}
 @page{size:A4;margin:0}
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .pclone{display:flex!important;break-before:page;page-break-before:always}
+  .pclone{display:flex!important}
+  .pclone~.pclone{break-before:page;page-break-before:always}
+  body.multi-print #paper{display:none!important}
+  .pv{display:none!important}
   html,body{height:auto;overflow:visible;background:#fff}
   .fx,.top,.panel,.dock,.toast,.stamp,.shock,.scan,.badge,.glare,svg.defs,.mtabs{display:none!important}
   .app{display:block;height:auto;padding:0!important}
@@ -416,6 +439,7 @@ body.booted .rv{animation:none!important}
     <span class="pg"><i class="dot"></i><span class="pgt" id="pgt">صفحة واحدة · A4</span></span>
   </div>
   <button class="btn" id="clear" type="button" style="animation-delay:.5s"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">شحنة جديدة</span></button>
+  <button class="btn" id="preview" type="button" title="معاينة الأوراق وتعديلها قبل الطباعة"><svg class="ic"><use href="#i-eye"/></svg><span class="lbl">معاينة</span></button>
   <button class="btn gold" id="print" type="button" style="animation-delay:.6s"><svg class="ic"><use href="#i-print"/></svg><span class="lbl">طباعة</span><kbd>Ctrl P</kbd></button>
 </header>
 
@@ -543,7 +567,7 @@ body.booted .rv{animation:none!important}
 const DEFAULTS = {
   labels:{}, model:3,
   v_office:"749", v_declNo:"", v_billNo:"", v_procedure:"", v_importer:"", v_manager:"", v_date:"",
-  v_type:"", v_model:"", v_pass:"", v_chassis:"", v_engine:"", v_color:"", v_fuel:"", v_origin:"", v_load:"", v_cyl:"", v_chassisCar:"", v_axles:"", v_cond:"", v_trans:"", v_note:"", v_manifest:"", v_chassisList:""
+  v_type:"", v_model:"", v_pass:"", v_chassis:"", v_engine:"", v_color:"", v_fuel:"", v_origin:"", v_load:"", v_cyl:"", v_chassisCar:"", v_axles:"", v_cond:"", v_trans:"", v_note:"", v_manifest:"", v_chassisList:"", v_over:{}
 };
 const VFIELDS = ["v_office","v_declNo","v_billNo","v_procedure","v_importer","v_manager","v_date","v_type","v_model","v_pass","v_chassis","v_engine","v_color","v_fuel","v_origin","v_load","v_cyl","v_chassisCar","v_axles","v_cond","v_trans","v_note","v_manifest","v_chassisList"];
 const KEEP = ["labels","v_office","v_manager"];
@@ -690,6 +714,7 @@ $("#clear").onclick=()=>{
   setTimeout(()=>{
     const fresh=structuredClone(state);
     VFIELDS.forEach(k=>{ if(!KEEP.includes(k)) fresh[k]=""; });
+    fresh.v_over={};
     state=fresh; persist(); fillForm();
     paper.classList.remove("swapOut"); void paper.offsetWidth; paper.classList.add("swapIn");
     scroller.scrollTo({top:0,behavior:"smooth"});
@@ -787,28 +812,75 @@ labEls.forEach((e,i)=>{
 /* ---------- قائمة الشواصي: ورقة لكل شاصي عند الطباعة ---------- */
 const stepCh=d=>{ const n=chassisList().length; if(n<2) return; chIdx=(chIdx+d+n)%n; chassisSync(); paint("v_chassis"); };
 $("#chPrev").onclick=()=>stepCh(-1); $("#chNext").onclick=()=>stepCh(1);
-let pclones=[], prevChText=null;
-function restorePrint(){
-  pclones.forEach(c=>c.remove()); pclones=[];
-  if(prevChText!==null){ prevChText=null; paint("v_chassis"); }
+/* أوراق الكشف (واحدة لكل شاصي) + تعديلات كل ورقة */
+const OV=()=>(state.v_over && typeof state.v_over==="object") ? state.v_over : (state.v_over={});
+const sheetList=()=>{ const L=chassisList(); return L.length?L:[String(state.v_chassis||"").trim()]; };
+const baseText=k=>display(k,state[k]||"");
+function makeSheet(ch,cls){
+  const c=paper.cloneNode(true);
+  c.removeAttribute("id"); c.className="paper ready "+cls;
+  c.querySelectorAll(".badge,.scan,.shock,.stamp,.glare").forEach(e=>e.remove());
+  c.querySelectorAll(".hot,.ink").forEach(e=>e.classList.remove("hot","ink"));
+  const o=OV()[ch]||{};
+  c.querySelectorAll("[data-k]").forEach(el=>{
+    const k=el.dataset.k;
+    if(k==="v_chassis") el.textContent=ch; else if(o[k]!==undefined) el.textContent=o[k];
+  });
+  c.querySelectorAll("[contenteditable]").forEach(e=>e.removeAttribute("contenteditable"));
+  c.querySelectorAll("[data-lab]").forEach(e=>{ e.removeAttribute("data-lab"); e.removeAttribute("title"); });
+  return c;
 }
+let pclones=[];
+function restorePrint(){ pclones.forEach(c=>c.remove()); pclones=[]; document.body.classList.remove("multi-print"); }
 function preparePrint(){
   restorePrint();
-  const L=chassisList(); if(L.length<2) return;
-  const chEl=el=>el.querySelector('[data-k="v_chassis"]');
-  prevChText=chEl(paper).textContent; chEl(paper).textContent=L[0];
+  const L=sheetList(), hasOv=L.some(ch=>Object.keys(OV()[ch]||{}).length);
+  if(L.length<2 && !hasOv) return;
   let after=paper;
-  L.slice(1).forEach(ch=>{
-    const c=paper.cloneNode(true);
-    c.removeAttribute("id"); c.className="paper pclone";
-    c.querySelectorAll(".badge,.scan,.shock,.stamp,.glare").forEach(e=>e.remove());
-    c.querySelectorAll(".hot").forEach(e=>e.classList.remove("hot"));
-    chEl(c).textContent=ch;
-    after.insertAdjacentElement("afterend",c); after=c; pclones.push(c);
-  });
+  L.forEach(ch=>{ const c=makeSheet(ch,"pclone"); after.insertAdjacentElement("afterend",c); after=c; pclones.push(c); });
+  document.body.classList.add("multi-print");
 }
 addEventListener("beforeprint",preparePrint);
 addEventListener("afterprint",restorePrint);
+
+/* ---------- معاينة قبل الطباعة: كل الأوراق، وكل ورقة قابلة للتعديل ---------- */
+const pv=document.createElement("div"); pv.className="pv"; pv.id="pv";
+pv.innerHTML=`<div class="pv-bar"><b id="pvTitle"></b><span class="hint">اضغط على أي قيمة داخل الورقة لتعديلها لهذه الورقة فقط</span><span class="sp"></span>
+  <button type="button" class="btn" id="pvBack">رجوع للتعديل</button>
+  <button type="button" class="btn gold" id="pvPrint">طباعة / حفظ PDF</button></div><div class="pv-body" id="pvBody"></div>`;
+document.body.appendChild(pv);
+function openPreview(keepScroll){
+  const L=sheetList(), body=$("#pvBody"), st=keepScroll?body.scrollTop:0; body.innerHTML="";
+  $("#pvTitle").textContent=`معاينة قبل الطباعة · ${L.length} ${L.length===1?"ورقة":"أوراق"}`;
+  const sc=Math.min(1,(Math.min(innerWidth,1100)-28)/794);
+  L.forEach((ch,i)=>{
+    const item=document.createElement("div"); item.className="pv-item";
+    item.innerHTML=`<div class="pv-cap"><span>ورقة <b>${i+1}</b> من <b>${L.length}</b></span>${ch?`<code dir="ltr">${esc(ch)}</code>`:""}<span class="pv-mod">معدّلة</span><span class="sp"></span><button type="button" class="pv-rst">إلغاء تعديلات هذه الورقة</button></div><div class="pv-w"></div>`;
+    const sh=makeSheet(ch,"pvsheet"); sh.style.zoom=sc; item.querySelector(".pv-w").appendChild(sh);
+    const mod=item.querySelector(".pv-mod"), refresh=()=>mod.classList.toggle("on",!!(OV()[ch]&&Object.keys(OV()[ch]).length));
+    refresh();
+    sh.querySelectorAll("[data-k]").forEach(el=>{
+      const k=el.dataset.k; if(k==="v_chassis") return;
+      el.contentEditable="plaintext-only"; if(el.contentEditable!=="plaintext-only") el.contentEditable="true";
+      el.classList.add("pv-ed");
+      el.addEventListener("input",()=>{
+        const t=el.innerText.replace(/\n$/,""), o=OV(); (o[ch]=o[ch]||{})[k]=t;
+        if(t===baseText(k)) delete o[ch][k];
+        if(!Object.keys(o[ch]).length) delete o[ch];
+        persist(); refresh();
+      });
+      el.addEventListener("keydown",e=>{ if(e.key==="Enter" && !el.closest(".vnote,.vman")){ e.preventDefault(); el.blur(); } });
+    });
+    item.querySelector(".pv-rst").onclick=()=>{ delete OV()[ch]; persist(); openPreview(true); };
+    body.appendChild(item);
+  });
+  pv.classList.add("on"); body.scrollTop=st;
+}
+const closePreview=()=>pv.classList.remove("on");
+$("#preview").onclick=()=>{ document.activeElement && document.activeElement.blur(); openPreview(); };
+$("#pvBack").onclick=closePreview;
+$("#pvPrint").onclick=()=>window.print();
+addEventListener("keydown",e=>{ if(e.key==="Escape" && pv.classList.contains("on")) closePreview(); });
 
 /* ---------- boot ---------- */
 load(); fillForm(); buildSteps(); applyZoom(); spy();
