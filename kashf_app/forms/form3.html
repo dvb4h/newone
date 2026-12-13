@@ -214,6 +214,13 @@ table.cm td.s2{height:19mm}
 .chs button{width:34px;height:30px;border-radius:8px;border:1px solid var(--line2);background:var(--card2);color:var(--text);font-size:15px}
 .chs button:hover{border-color:var(--gold);color:var(--gold2)}
 .f input[readonly]{opacity:.75;cursor:not-allowed}
+.chs{flex-wrap:wrap}
+.chs .scope{flex-basis:100%;display:none;align-items:center;gap:6px;font-size:12px;margin-top:2px}
+.chs .scope.on{display:flex}
+.chs .scope button{width:auto;height:28px;padding:0 11px;font-size:12px}
+.chs .scope button.on{background:var(--gold-soft);border-color:var(--gold);color:var(--gold2)}
+.f.ovr input,.f.ovr textarea{border-color:rgba(212,165,78,.55)}
+.f.ovr .lb::after{content:" ●";color:var(--gold)}
 .pclone{display:none}
 .pv{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:rgba(8,9,11,.97);backdrop-filter:blur(8px)}
 .pv.on{display:flex}
@@ -468,7 +475,7 @@ body.booted .rv{animation:none!important}
         <div class="grid">
           <label class="f full"><input name="v_type" placeholder=" "><span class="lb">نوع المركبة</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f full"><textarea name="v_chassisList" placeholder=" " dir="ltr" style="font-family:var(--mono);font-size:13px"></textarea><span class="lb">لصق قائمة الشواصي (ورقة لكل شاصي)</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
-          <div class="chs" id="chs"><span id="chsInfo"></span><span class="sp"></span><button type="button" id="chPrev" title="الشاصي السابق">›</button><button type="button" id="chNext" title="الشاصي التالي">‹</button></div>
+          <div class="chs" id="chs"><span id="chsInfo"></span><span class="sp"></span><button type="button" id="chPrev" title="الشاصي السابق">›</button><button type="button" id="chNext" title="الشاصي التالي">‹</button><div class="scope" id="scope"><span>تطبيق تعديل الحقول على:</span><button type="button" data-sc="one">هذه الورقة فقط</button><button type="button" data-sc="all">كل الأوراق</button></div></div>
           <label class="f"><input name="v_model" class="num" placeholder=" "><span class="lb">الطراز</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f"><input name="v_pass" class="num" placeholder=" "><span class="lb">عدد الركاب</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f"><input name="v_chassis" class="num" placeholder=" "><span class="lb">الشاصي</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
@@ -568,7 +575,7 @@ body.booted .rv{animation:none!important}
 const DEFAULTS = {
   labels:{}, model:3,
   v_office:"749", v_declNo:"", v_billNo:"", v_procedure:"", v_importer:"", v_manager:"", v_date:"",
-  v_type:"", v_model:"", v_pass:"", v_chassis:"", v_engine:"", v_color:"", v_fuel:"", v_origin:"", v_load:"", v_cyl:"", v_chassisCar:"", v_axles:"", v_cond:"", v_trans:"", v_note:"", v_manifest:"", v_chassisList:"", v_over:{}
+  v_type:"", v_model:"", v_pass:"", v_chassis:"", v_engine:"", v_color:"", v_fuel:"", v_origin:"", v_load:"", v_cyl:"", v_chassisCar:"", v_axles:"", v_cond:"", v_trans:"", v_note:"", v_manifest:"", v_chassisList:"", v_over:{}, v_scope:"one"
 };
 const VFIELDS = ["v_office","v_declNo","v_billNo","v_procedure","v_importer","v_manager","v_date","v_type","v_model","v_pass","v_chassis","v_engine","v_color","v_fuel","v_origin","v_load","v_cyl","v_chassisCar","v_axles","v_cond","v_trans","v_note","v_manifest","v_chassisList"];
 const KEEP = ["labels","v_office","v_manager"];
@@ -604,7 +611,22 @@ function chassisSync(){
     $("#chsInfo").innerHTML=`<b>${L.length}</b> شاصي ← <b>${L.length}</b> ورقة عند الطباعة · المعروضة <b>${chIdx+1}</b>`;
     inp.readOnly=true; inp.value=L[chIdx]; inp.title="يُؤخذ من قائمة الشواصي";
   } else { box.classList.remove("on"); inp.readOnly=false; inp.title=""; inp.value=state.v_chassis||""; }
+  $("#scope").classList.toggle("on",L.length>=2);
+  $$("#scope button").forEach(b=>b.classList.toggle("on",b.dataset.sc===(state.v_scope==="all"?"all":"one")));
+  const o=L.length?(OV()[L[chIdx]]||{}):{};
+  VFIELDS.forEach(k=>{
+    if(k==="v_chassisList"||k==="v_chassis") return;
+    const el=f.elements[k]; if(!el) return;
+    const has=o[k]!==undefined;
+    el.value = has ? rawFromDisplay(k,o[k]) : (state[k]||"");
+    el.closest(".f").classList.toggle("ovr",has);
+  });
 }
+function rawFromDisplay(k,txt){
+  if(k==="v_date"){ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(txt); return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:""; }
+  return txt;
+}
+const curCh=()=>{ const L=sheetList(); return L[Math.min(chIdx,L.length-1)]; };
 function display(k, v){
   if(k==="v_chassis"){ const L=chassisList(); if(L.length) return L[Math.min(chIdx,L.length-1)]; }
   if(k==="date"||k==="v_date"){ if(!v) return "      /      /"+new Date().getFullYear(); const [y,m,d]=v.split("-"); return `${d}/${m}/${y}`; }
@@ -619,7 +641,7 @@ function paint(onlyKey){
     const k=el.dataset.k; if(onlyKey && k!==onlyKey) return;
     let v;
     if(/^r\d+\./.test(k)){ const [ri,fk]=k.slice(1).split("."); v=(state.rows[+ri]||{})[fk]||""; }
-    else v=display(k, state[k]||"");
+    else{ v=display(k, state[k]||""); if(k!=="v_chassis"){ const ov=(OV()[curCh()]||{})[k]; if(ov!==undefined) v=ov; } }
     if(el.textContent!==v){ el.textContent=v; if(onlyKey && state.fmt) delete state.fmt["k:"+k]; if(onlyKey){ el.classList.remove("ink"); void el.offsetWidth; el.classList.add("ink"); } }
   });
   meta(); if(typeof restoreFmt==="function") restoreFmt();
@@ -673,8 +695,21 @@ function hot(input,on){
 
 /* ---------- inputs ---------- */
 f.addEventListener("input", e=>{
-  const t=e.target;
-  if(t.name){ state[t.name]=t.value; paint(t.name); hot(t,true); persist(); if(t.name==="v_chassisList"){ chassisSync(); paint("v_chassis"); } }
+  const t=e.target, k=t.name; if(!k) return;
+  const L=chassisList(), isField=VFIELDS.includes(k) && k!=="v_chassisList" && k!=="v_chassis";
+  if(isField && L.length>=2 && state.v_scope!=="all"){
+    // تعديل لهذه الورقة فقط
+    const ch=L[Math.min(chIdx,L.length-1)], v=display(k,t.value), o=OV();
+    (o[ch]=o[ch]||{})[k]=v;
+    if(v===baseText(k)) delete o[ch][k];
+    if(!Object.keys(o[ch]).length) delete o[ch];
+    t.closest(".f").classList.toggle("ovr",!!(o[ch]&&o[ch][k]!==undefined));
+    paint(k); hot(t,true); persist(); return;
+  }
+  state[k]=t.value;
+  if(isField){ const o=OV(); for(const c in o){ if(o[c][k]!==undefined){ delete o[c][k]; if(!Object.keys(o[c]).length) delete o[c]; } } t.closest(".f").classList.remove("ovr"); }
+  paint(k); hot(t,true); persist();
+  if(k==="v_chassisList"){ chassisSync(); paint(); }
 });
 f.addEventListener("focusin", e=>{ if(e.target.matches("input,textarea")) hot(e.target,true); });
 f.addEventListener("focusout", e=>{ if(e.target.matches("input,textarea")) hot(e.target,false); });
@@ -811,7 +846,8 @@ labEls.forEach((e,i)=>{
 
 
 /* ---------- قائمة الشواصي: ورقة لكل شاصي عند الطباعة ---------- */
-const stepCh=d=>{ const n=chassisList().length; if(n<2) return; chIdx=(chIdx+d+n)%n; chassisSync(); paint("v_chassis"); };
+const stepCh=d=>{ const n=chassisList().length; if(n<2) return; chIdx=(chIdx+d+n)%n; chassisSync(); paint(); };
+$$("#scope button").forEach(b=>b.onclick=()=>{ state.v_scope=b.dataset.sc; persist(); chassisSync(); });
 $("#chPrev").onclick=()=>stepCh(-1); $("#chNext").onclick=()=>stepCh(1);
 /* أوراق الكشف (واحدة لكل شاصي) + تعديلات كل ورقة */
 const OV=()=>(state.v_over && typeof state.v_over==="object") ? state.v_over : (state.v_over={});
@@ -825,7 +861,7 @@ function makeSheet(ch,cls){
   const o=OV()[ch]||{};
   c.querySelectorAll("[data-k]").forEach(el=>{
     const k=el.dataset.k;
-    if(k==="v_chassis") el.textContent=ch; else if(o[k]!==undefined) el.textContent=o[k];
+    el.textContent = k==="v_chassis" ? ch : (o[k]!==undefined ? o[k] : baseText(k));
   });
   c.querySelectorAll("[contenteditable]").forEach(e=>e.removeAttribute("contenteditable"));
   c.querySelectorAll("[data-lab]").forEach(e=>{ e.removeAttribute("data-lab"); e.removeAttribute("title"); });
@@ -877,7 +913,7 @@ function openPreview(keepScroll){
   });
   pv.classList.add("on"); body.scrollTop=st;
 }
-const closePreview=()=>pv.classList.remove("on");
+const closePreview=()=>{ pv.classList.remove("on"); chassisSync(); paint(); };
 $("#preview").onclick=()=>{ document.activeElement && document.activeElement.blur(); openPreview(); };
 $("#pvBack").onclick=closePreview;
 $("#pvPrint").onclick=()=>window.print();
