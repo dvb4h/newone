@@ -25,7 +25,7 @@
   function suggestName() {
     const d = currentData();
     const decl = d.declNo || d.v_declNo;
-    const parts = [d.material || d.v_type, decl && "بيان " + decl].filter((x) => x && String(x).trim());
+    const parts = [d.material || d.v_type || d.v_desc, decl && "بيان " + decl].filter((x) => x && String(x).trim());
     const now = new Date();
     parts.push(`${now.getDate()}-${now.getMonth() + 1}-${now.getFullYear()}`);
     return parts.join(" · ");

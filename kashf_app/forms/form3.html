@@ -437,6 +437,27 @@ body.booted .rv{animation:none!important}
   .rv{animation:none!important}
   [data-k]{background:none!important;animation:none!important;color:inherit!important;filter:none!important}
 }
+.xl{grid-column:1/-1;margin:-2px 0 12px}
+.xl-p{margin-top:10px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--card2);font-size:12.5px;color:var(--muted)}
+.xl-p[hidden]{display:none}
+.xl-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:var(--text)}
+.xl-h .sp{flex:1}
+.xl-h button,.xl-rg button{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--text);font-size:12px}
+.xl-h button:hover,.xl-rg button:hover{border-color:var(--gold);color:var(--gold2)}
+.xl-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.xl select{width:100%}
+.xl-cols label{min-width:0;display:flex;flex-direction:column;gap:4px;font-size:11.5px}
+.xl select,.xl-rg input{height:34px;border-radius:8px;border:1px solid var(--line2);background:rgba(0,0,0,.28);color:var(--text);font:inherit;padding:0 6px;min-width:0}
+.xl-rg input{width:84px;text-align:center;font-family:var(--mono)}
+.xl-tb{max-height:132px;overflow:auto;margin:10px 0;border:1px solid var(--line2);border-radius:8px}
+.xl-tb table{width:100%;border-collapse:collapse;font:11.5px var(--mono);direction:ltr}
+.xl-tb td,.xl-tb th{padding:3px 8px;border-bottom:1px solid var(--line2);text-align:left;white-space:nowrap;color:var(--text)}
+.xl-tb th{position:sticky;top:0;background:var(--card2);color:var(--gold2);font-weight:500}
+.xl-rg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--text)}
+.xl-ck{display:flex;align-items:center;gap:7px;margin-top:8px}
+.xl-sum{margin-top:8px;color:var(--text)}
+.xl-sum b{font-family:var(--mono);color:var(--gold2)}
+@media(max-width:560px){.xl-cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -508,6 +529,23 @@ body.booted .rv{animation:none!important}
           <label class="f full"><input name="v_type" placeholder=" "><span class="lb">نوع المركبة</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f full"><textarea name="v_chassisList" placeholder=" " dir="ltr" style="font-family:var(--mono);font-size:13px"></textarea><span class="lb">لصق قائمة الشواصي (ورقة لكل شاصي)</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <div class="chs" id="chs"><span id="chsInfo"></span><span class="sp"></span><button type="button" id="chPrev" title="الشاصي السابق">›</button><button type="button" id="chNext" title="الشاصي التالي">‹</button><div class="scope" id="scope"><span>تطبيق تعديل الحقول على:</span><button type="button" data-sc="one">هذه الورقة فقط</button><button type="button" data-sc="all">كل الأوراق</button></div></div>
+          <div class="xl" id="xl">
+            <button type="button" class="add" id="xlBtn" style="height:44px">رفع ملف إكسل (الشواصي + رقم البيان)</button>
+            <input type="file" id="xlFile" accept=".xlsx,.xlsm,.csv,.txt,.tsv" hidden>
+            <div class="xl-p" id="xlP" hidden>
+              <div class="xl-h"><b id="xlName"></b><span class="sp"></span><button type="button" id="xlDel">إزالة</button></div>
+              <div class="xl-cols">
+                <label>عمود الشاصي<select id="xlCi"></select></label>
+                <label>عمود رقم البيان (C)<select id="xlCc"></select></label>
+                <label>عمود التسلسل<select id="xlCs"></select></label>
+              </div>
+              <div class="xl-tb"><table id="xlTb"></table></div>
+              <div class="xl-rg">طباعة من تسلسل <input type="number" id="xlFrom" min="0" step="1" inputmode="numeric"> إلى <input type="number" id="xlTo" min="0" step="1" inputmode="numeric"><button type="button" id="xlAll">الكل</button></div>
+              <label class="xl-ck" id="xlSeqW" hidden><input type="checkbox" id="xlSeqOn"> كتابة رقم التسلسل على الورقة</label>
+              <div class="xl-sum" id="xlSum"></div>
+              <button type="button" class="btn gold" id="xlApply" style="width:100%;margin-top:8px">تطبيق: ورقة لكل شاصي ضمن النطاق</button>
+            </div>
+          </div>
           <label class="f"><input name="v_model" class="num" placeholder=" "><span class="lb">الطراز</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f"><input name="v_pass" class="num" placeholder=" "><span class="lb">عدد الركاب</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
           <label class="f"><input name="v_chassis" class="num" placeholder=" "><span class="lb">الشاصي</span><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></label>
@@ -607,7 +645,7 @@ body.booted .rv{animation:none!important}
 const DEFAULTS = {
   labels:{}, model:3,
   v_office:"749", v_declNo:"", v_billNo:"", v_procedure:"", v_importer:"", v_manager:"", v_date:"",
-  v_type:"", v_model:"", v_pass:"", v_chassis:"", v_engine:"", v_color:"", v_fuel:"", v_origin:"", v_load:"", v_cyl:"", v_chassisCar:"", v_axles:"", v_cond:"", v_trans:"", v_note:"", v_manifest:"", v_chassisList:"", v_over:{}, v_scope:"one"
+  v_type:"", v_model:"", v_pass:"", v_chassis:"", v_engine:"", v_color:"", v_fuel:"", v_origin:"", v_load:"", v_cyl:"", v_chassisCar:"", v_axles:"", v_cond:"", v_trans:"", v_note:"", v_manifest:"", v_chassisList:"", v_over:{}, v_scope:"one", v_xl:null
 };
 const VFIELDS = ["v_office","v_declNo","v_billNo","v_procedure","v_importer","v_manager","v_date","v_type","v_model","v_pass","v_chassis","v_engine","v_color","v_fuel","v_origin","v_load","v_cyl","v_chassisCar","v_axles","v_cond","v_trans","v_note","v_manifest","v_chassisList"];
 const KEEP = ["labels","v_office","v_manager"];
@@ -748,7 +786,7 @@ f.addEventListener("focusout", e=>{ if(e.target.matches("input,textarea")) hot(e
 
 function fillForm(){
   for(const el of f.elements){ if(el.name && state[el.name]!==undefined) el.value=state[el.name]; }
-  chassisSync(); paint(); if(typeof applyLabels==="function") applyLabels();
+  chassisSync(); paint(); if(typeof applyLabels==="function") applyLabels(); if(window.xlRender) xlRender();
 }
 
 /* ---------- stepper / scroll spy ---------- */
@@ -782,7 +820,7 @@ $("#clear").onclick=()=>{
   setTimeout(()=>{
     const fresh=structuredClone(state);
     VFIELDS.forEach(k=>{ if(!KEEP.includes(k)) fresh[k]=""; });
-    fresh.v_over={};
+    fresh.v_over={}; fresh.v_xl=null;
     state=fresh; persist(); fillForm();
     paper.classList.remove("swapOut"); void paper.offsetWidth; paper.classList.add("swapIn");
     scroller.scrollTo({top:0,behavior:"smooth"});
@@ -1079,6 +1117,174 @@ $$("#paper .vinfo > div[data-mv]").forEach(el=>{
 });
 $("#mvReset").onclick=()=>{ MV={}; mvSave(); mvApply(); };
 mvApply();
+
+/* ---------- استيراد الشواصي ورقم البيان من إكسل / CSV ---------- */
+(function(){
+  const HAS_SEQ=VFIELDS.includes("v_copyNo");
+  const T=new TextDecoder("utf-8");
+  async function inflate(u8){ const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw")); return new Uint8Array(await new Response(s).arrayBuffer()); }
+  async function unzip(buf){
+    const dv=new DataView(buf), u8=new Uint8Array(buf); let e=u8.length-22;
+    while(e>=0 && dv.getUint32(e,true)!==0x06054b50) e--;
+    if(e<0) throw new Error("zip");
+    const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); const files={};
+    for(let i=0;i<n;i++){
+      if(dv.getUint32(p,true)!==0x02014b50) break;
+      const nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true);
+      files[T.decode(u8.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),cs:dv.getUint32(p+20,true),off:dv.getUint32(p+42,true)};
+      p+=46+nl+el+cl;
+    }
+    return async name=>{
+      const m=files[name]; if(!m) return null; const o=m.off, d=u8.subarray(o+30+dv.getUint16(o+26,true)+dv.getUint16(o+28,true)); const c=d.subarray(0,m.cs);
+      return T.decode(m.m===0?c:await inflate(c));
+    };
+  }
+  const xml=s=>new DOMParser().parseFromString(s,"application/xml");
+  const colIdx=r=>{ let n=0; for(const ch of r.replace(/[^A-Za-z]/g,"").toUpperCase()) n=n*26+ch.charCodeAt(0)-64; return n-1; };
+  const txt=el=>{ let s=""; el.querySelectorAll("t").forEach(t=>{ if(!t.closest("rPh")) s+=t.textContent; }); return s; };
+  const num=v=>{ const x=Number(v); return (v!=="" && isFinite(x) && Math.abs(x)<1e15 && /^-?[\d.]+(e[+-]?\d+)?$/i.test(v)) ? String(x) : v; };
+  async function readXlsx(buf){
+    const get=await unzip(buf);
+    let path="xl/worksheets/sheet1.xml";
+    try{
+      const wb=xml(await get("xl/workbook.xml")), rels=xml(await get("xl/_rels/workbook.xml.rels"));
+      const sh=wb.querySelector("sheets > sheet"); const rid=sh && (sh.getAttribute("r:id")||sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id"));
+      const rel=[...rels.querySelectorAll("Relationship")].find(r=>r.getAttribute("Id")===rid);
+      if(rel){ let t=rel.getAttribute("Target"); path=t[0]==="/"?t.slice(1):"xl/"+t; }
+    }catch(e){}
+    const ss=[]; const sx=await get("xl/sharedStrings.xml");
+    if(sx) xml(sx).querySelectorAll("si").forEach(si=>ss.push(txt(si)));
+    const sheet=await get(path); if(!sheet) throw new Error("sheet");
+    const rows=[];
+    xml(sheet).querySelectorAll("sheetData > row").forEach(r=>{
+      const row=[]; let auto=0;
+      r.querySelectorAll(":scope > c").forEach(c=>{
+        const ref=c.getAttribute("r"), ci=ref?colIdx(ref):auto; auto=ci+1;
+        const t=c.getAttribute("t"), v=c.querySelector(":scope > v");
+        let val="";
+        if(t==="inlineStr"){ const is=c.querySelector(":scope > is"); val=is?txt(is):""; }
+        else if(v){ val=t==="s"?(ss[+v.textContent]||""):(t==="str"||t==="b"||t==="e")?v.textContent:num(v.textContent.trim()); }
+        row[ci]=String(val).trim();
+      });
+      const ri=+(r.getAttribute("r")||rows.length+1)-1; while(rows.length<ri) rows.push([]); rows[ri]=row;
+    });
+    return rows.map(r=>Array.from(r,x=>x||""));
+  }
+  function readCsv(text){
+    text=text.replace(/^﻿/,"");
+    const first=text.split(/\r?\n/).find(l=>l.trim())||""; const cnt=c=>first.split(c).length;
+    const d=[["\t",cnt("\t")],[";",cnt(";")],[",",cnt(",")]].sort((a,b)=>b[1]-a[1])[0][0];
+    const rows=[]; let row=[], cur="", q=false;
+    for(let i=0;i<text.length;i++){
+      const ch=text[i];
+      if(q){ if(ch==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=ch; }
+      else if(ch==='"') q=true;
+      else if(ch===d){ row.push(cur.trim()); cur=""; }
+      else if(ch==="\n"||ch==="\r"){ if(ch==="\r"&&text[i+1]==="\n") i++; row.push(cur.trim()); cur=""; rows.push(row); row=[]; }
+      else cur+=ch;
+    }
+    if(cur||row.length){ row.push(cur.trim()); rows.push(row); }
+    return rows;
+  }
+  /* تخمين الأعمدة */
+  const RX_CH=/شاص|شاس|chassis|chasis|vin|hull|هيكل/i, RX_C=/^c$|^c[\s\/.:\-_]|[\s\/.:\-_]c$|رقم\s*البيان|^البيان|السي$|السي\s|السى|decl|بيان/i, RX_SEQ=/تسلسل|seq|serial|^no\.?$|^#$|^م$|^ت$|^ر\.?ت|^sl|^index/i;
+  const looksVin=s=>/^[A-Za-z0-9\-]{8,20}$/.test(s) && /\d/.test(s) && /[A-Za-z]/.test(s);
+  function guess(rows){
+    let hr=-1, ci=-1;
+    for(let r=0;r<Math.min(15,rows.length) && hr<0;r++) rows[r].forEach((c,i)=>{ if(hr<0 && c && RX_CH.test(c)){ hr=r; ci=i; } });
+    const width=Math.max(0,...rows.slice(0,50).map(r=>r.length));
+    if(hr<0){
+      let best=-1,bc=0; for(let c=0;c<width;c++){ const n=rows.slice(0,200).filter(r=>looksVin(r[c]||"")).length; if(n>bc){ bc=n; best=c; } }
+      ci=best;
+      if(ci>=0){ hr=rows.findIndex(r=>looksVin(r[ci]||"")) -1; }
+    }
+    const H=hr>=0?(rows[hr]||[]):[]; let cc=-1, cs=-1;
+    H.forEach((c,i)=>{ if(i===ci||!c) return; if(cc<0 && RX_C.test(c.trim())) cc=i; else if(cs<0 && RX_SEQ.test(c.trim())) cs=i; });
+    if(cs<0){ for(let c=0;c<width;c++){ if(c===ci||c===cc) continue; const v=rows.slice(hr+1,hr+40).map(r=>r[c]||"").filter(Boolean); if(v.length>2 && v.every(x=>/^\d{1,5}$/.test(x)) && +v[1]>+v[0] && (H[c]===undefined||!H[c]||RX_SEQ.test(H[c]))){ cs=c; break; } } }
+    return {hr,ci,cc,cs};
+  }
+  let XL=null; // {name, grid, hr, ci, cc, cs}
+  const body=()=> XL.grid.slice(XL.hr+1);
+  function table(){
+    const ch=$("#xlCi").value, c=$("#xlCc").value, s=$("#xlCs").value;
+    const rows=[]; body().forEach((r,i)=>{
+      const g=x=>x===""?"":(r[+x]||"");
+      const chs=String(g(ch)).replace(/\s+/g,""); if(!chs) return;
+      let n=i+1; if(s!==""){ const v=parseFloat(g(s)); if(isFinite(v)) n=v; }
+      rows.push([n,chs,String(g(c)).trim()]);
+    });
+    return rows;
+  }
+  function fillSelects(){
+    const w=Math.max(0,...XL.grid.slice(0,60).map(r=>r.length)), H=XL.grid[XL.hr]||[];
+    const opt=(i)=>`<option value="${i}">${esc((H[i]||"")||"عمود "+(i+1))}${H[i]?"":""} (${String.fromCharCode(65+i%26)})</option>`;
+    const all=Array.from({length:w},(_,i)=>opt(i)).join("");
+    $("#xlCi").innerHTML=all; $("#xlCc").innerHTML=`<option value="">— لا يوجد —</option>`+all; $("#xlCs").innerHTML=`<option value="">— ترقيم تلقائي —</option>`+all;
+    $("#xlCi").value=XL.ci>=0?XL.ci:0; $("#xlCc").value=XL.cc>=0?XL.cc:""; $("#xlCs").value=XL.cs>=0?XL.cs:"";
+  }
+  function inRange(n){ const a=$("#xlFrom").value, b=$("#xlTo").value; return (a===""||n>=+a) && (b===""||n<=+b); }
+  function refresh(setRange){
+    const rows=table();
+    if(setRange && rows.length){ $("#xlFrom").value=Math.min(...rows.map(r=>r[0])); $("#xlTo").value=Math.max(...rows.map(r=>r[0])); }
+    const sel=rows.filter(r=>inRange(r[0]));
+    $("#xlTb").innerHTML=`<tr><th>#</th><th>الشاصي</th><th>رقم البيان</th></tr>`+rows.slice(0,200).map(r=>`<tr style="${inRange(r[0])?"":"opacity:.35"}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("");
+    const withC=sel.filter(r=>r[2]).length;
+    $("#xlSum").innerHTML=`إجمالي الملف <b>${rows.length}</b> · المحدد <b>${sel.length}</b> شاصي ← <b>${new Set(sel.map(r=>r[1])).size}</b> ورقة · مع رقم بيان <b>${withC}</b>`;
+    return {rows,sel};
+  }
+  function show(){
+    $("#xlP").hidden=!XL; if(!XL) return;
+    $("#xlName").textContent=XL.name;
+    $("#xlSeqW").hidden=!HAS_SEQ;
+  }
+  function apply(){
+    const {rows,sel}=refresh(false);
+    if(!sel.length){ $("#xlSum").innerHTML+=" — <span style='color:#f08'>لا توجد صفوف ضمن هذا النطاق</span>"; return; }
+    const ov=OV(), prev=(state.v_xl&&state.v_xl.rows)||[];
+    prev.forEach(r=>{ const o=ov[r[1]]; if(o){ if(o.v_declNo===r[2]) delete o.v_declNo; if(HAS_SEQ && o.v_copyNo===String(r[0])) delete o.v_copyNo; if(!Object.keys(o).length) delete ov[r[1]]; } });
+    const seen=new Set(), list=[], seqOn=HAS_SEQ && $("#xlSeqOn").checked;
+    sel.forEach(([n,ch,c])=>{
+      if(seen.has(ch)) return; seen.add(ch); list.push(ch);
+      if(c || seqOn){ const o=(ov[ch]=ov[ch]||{}); if(c) o.v_declNo=c; if(seqOn) o.v_copyNo=String(n); }
+    });
+    state.v_chassisList=list.join("\n");
+    const f_=$("#xlFrom").value, t_=$("#xlTo").value;
+    state.v_xl={name:XL.name, rows:rows.length>3000?[]:rows, from:f_, to:t_, ci:$("#xlCi").value, cc:$("#xlCc").value, cs:$("#xlCs").value, seq:seqOn};
+    chIdx=0; const ta=f.elements.v_chassisList; if(ta) ta.value=state.v_chassisList;
+    persist(); chassisSync(); paint();
+    $("#xlSum").innerHTML+=` — <b>تم</b>: أُنشئت ${list.length} ورقة`;
+  }
+  async function load(file){
+    try{
+      let grid; const nm=file.name||"";
+      if(/\.(xlsx|xlsm)$/i.test(nm)) grid=await readXlsx(await file.arrayBuffer());
+      else if(/\.xls$/i.test(nm)) { alert("صيغة xls القديمة غير مدعومة. احفظ الملف بصيغة xlsx أو csv ثم ارفعه."); return; }
+      else grid=readCsv(await file.text());
+      grid=grid.filter(r=>r.some(x=>x));
+      if(!grid.length){ alert("الملف فارغ"); return; }
+      const g=guess(grid);
+      XL={name:nm, grid, hr:g.hr, ci:g.ci, cc:g.cc, cs:g.cs};
+      fillSelects(); show(); refresh(true);
+      $("#xlSeqOn").checked=false;
+    }catch(e){ console.error(e); alert("تعذّرت قراءة الملف. تأكد أنه xlsx أو csv صحيح."); }
+  }
+  $("#xlBtn").onclick=()=>$("#xlFile").click();
+  $("#xlFile").onchange=e=>{ const fl=e.target.files[0]; e.target.value=""; fl && load(fl); };
+  ["xlCi","xlCc","xlCs"].forEach(id=>$("#"+id).onchange=()=>refresh(id==="xlCs"));
+  ["xlFrom","xlTo"].forEach(id=>$("#"+id).oninput=()=>refresh(false));
+  $("#xlAll").onclick=()=>refresh(true);
+  $("#xlApply").onclick=apply;
+  $("#xlDel").onclick=()=>{ XL=null; state.v_xl=null; persist(); show(); };
+  /* استعادة اللوحة بعد إعادة التحميل (الصفوف محفوظة مع الحالة) */
+  window.xlRender=function(){
+    const s=state.v_xl;
+    if(!s||!s.rows||!s.rows.length){ if(!s) XL=null; show(); return; }
+    XL={name:s.name, grid:[["#","الشاصي","رقم البيان"],...s.rows.map(r=>[String(r[0]),r[1],r[2]])], hr:0, ci:1, cc:2, cs:0};
+    fillSelects(); $("#xlCi").value=1; $("#xlCc").value=2; $("#xlCs").value=0;
+    $("#xlFrom").value=s.from; $("#xlTo").value=s.to; $("#xlSeqOn").checked=!!s.seq;
+    show(); refresh(false);
+  };
+})();
 
 /* ---------- boot ---------- */
 load(); fillForm(); buildSteps(); applyZoom(); spy();

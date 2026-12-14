@@ -38,6 +38,7 @@ FORMS = [
     ("/", "index.html", "استمارة الكشف", "customs-form-v2"),
     ("/form2", "form2.html", "استمارة كشف نموذج 2", "customs-form-model2-v1"),
     ("/form3", "form3.html", "استمارة كشف نموذج 3", "customs-form-model3-v1"),
+    ("/form4", "form4.html", "استمارة كشف نموذج 4", "customs-form-model4-v1"),
 ]
 MAX_DOC_BYTES = 300_000      # حد حجم الورقة المحفوظة الواحدة
 MAX_DOCS_PER_USER = 3000
@@ -325,6 +326,12 @@ def form3():
     return render_form(2)
 
 
+@app.route("/form4")
+@login_required
+def form4():
+    return render_form(3)
+
+
 def render_form(idx):
     form_path, filename, _, form_key = FORMS[idx]
     u = g.user
@@ -422,7 +429,7 @@ def doc_summary(data):
     except ValueError:
         return ""
     decl = d.get("declNo") or d.get("v_declNo")
-    parts = [d.get("material") or d.get("v_type"), d.get("company") or d.get("v_importer"), decl and f"بيان {decl}"]
+    parts = [d.get("material") or d.get("v_type") or d.get("v_desc"), d.get("company") or d.get("v_importer"), decl and f"بيان {decl}"]
     return " · ".join(str(p).strip() for p in parts if p and str(p).strip())
 
 
