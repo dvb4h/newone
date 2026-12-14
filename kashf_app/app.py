@@ -121,6 +121,14 @@ def init_db():
             updated_at TEXT
         )""")
     q("CREATE INDEX IF NOT EXISTS idx_saved_docs_user ON saved_docs (user_id)")
+    q(f"""CREATE TABLE IF NOT EXISTS custom_forms (
+            id {id_col}, name TEXT NOT NULL, created_at TEXT)""")
+    q("""CREATE TABLE IF NOT EXISTS form_html (
+            key TEXT PRIMARY KEY, html TEXT NOT NULL, updated_at TEXT)""")
+    q(f"""CREATE TABLE IF NOT EXISTS form_history (
+            id {id_col}, key TEXT NOT NULL, html TEXT NOT NULL, note TEXT DEFAULT '', created_at TEXT)""")
+    q(f"""CREATE TABLE IF NOT EXISTS ai_jobs (
+            id {id_col}, key TEXT NOT NULL, status TEXT NOT NULL, message TEXT DEFAULT '', created_at TEXT)""")
     admin = q("SELECT id FROM users WHERE role = 'admin'", one=True)
     if admin is None:
         username = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
@@ -301,6 +309,22 @@ def script_json(obj):
 CRUMB_RE = re.compile(r'<div class="crumb">.*?</div>', re.S)
 
 
+def forms_all():
+    out = [{"n": i + 1, "path": p, "file": fn, "name": name, "key": k, "fkey": fn}
+           for i, (p, fn, name, k) in enumerate(FORMS)]
+    for r in q("SELECT id, name FROM custom_forms ORDER BY id"):
+        out.append({"n": 1000 + r["id"], "path": f"/c/{r['id']}", "file": None, "name": r["name"],
+                    "key": f"customs-form-c{r['id']}-v1", "fkey": f"c{r['id']}"})
+    return out
+
+
+def entry_html(e):
+    row = q("SELECT html FROM form_html WHERE key = ?", (e["fkey"],), one=True)
+    if row:
+        return row["html"]
+    return form_html(e["file"]) if e["file"] else ""
+
+
 def form_html(filename):
     if filename not in _HTML_CACHE:
         with open(os.path.join(KASHF_DIR, filename), encoding="utf-8") as f:
@@ -333,7 +357,22 @@ def form4():
 
 
 def render_form(idx):
-    form_path, filename, _, form_key = FORMS[idx]
+    return render_entry(forms_all(), idx)
+
+
+@app.route("/c/<int:cid>")
+@login_required
+def custom_form(cid):
+    entries = forms_all()
+    pos = next((i for i, x in enumerate(entries) if x["n"] == 1000 + cid), None)
+    if pos is None:
+        abort(404)
+    return render_entry(entries, pos)
+
+
+def render_entry(entries, idx):
+    e = entries[idx]
+    form_path, form_key = e["path"], e["key"]
     u = g.user
 
     # فتح ورقة من المحفوظات: ?doc=<id>
@@ -344,11 +383,16 @@ def render_form(idx):
         if row is None:
             flash("الورقة غير موجودة في محفوظاتك.", "error")
             return redirect(url_for("archive"))
-        if row["form"] != idx + 1:
-            return redirect(f'{FORMS[row["form"] - 1][0]}?doc={doc_id}')
+        tgt = next((x for x in entries if x["n"] == row["form"]), None)
+        if tgt is None:
+            flash("النموذج الخاص بهذه الورقة لم يعد موجوداً.", "error")
+            return redirect(url_for("archive"))
+        if tgt["n"] != e["n"]:
+            return redirect(f'{tgt["path"]}?doc={doc_id}')
         doc = {"id": row["id"], "name": row["name"],
                "data": json.loads(row["data"]), "fs": json.loads(row["fontsizes"] or "[]")}
-    cfg = {"form": idx + 1, "path": form_path, "key": form_key,
+    cfg = {"form": e["n"], "path": form_path, "key": form_key, "fkey": e["fkey"], "name": e["name"],
+           "admin": u["role"] == "admin", "aiOn": bool(os.environ.get("ANTHROPIC_API_KEY")),
            "fsKey": "kashf-fontsizes:" + form_path,
            "tbKey": "kashf-textboxes:" + form_path, "csrf": csrf_token(), "doc": doc}
     preload = (
@@ -384,15 +428,16 @@ def render_form(idx):
                 f'{IC_SAVE}<span class="lbl">حفظ</span></button>')
     bar = (f'{style}{save_btn}{info}<a class="btn acct ico" href="/logout" title="تسجيل الخروج">{ic_out}'
            f'<span class="lbl">خروج</span></a></header>')
-    cur_name = escape(FORMS[idx][2])
+    cur_name = escape(e["name"])
     cards = "".join(
         f'<a class="fmc{" on" if i == idx else ""}" href="{p}" data-n="{escape(name)} {i + 1}">'
         f'<span class="fmn">{i + 1}</span><span class="fmt">{escape(name)}</span>'
         f'{"<span class=fmo>الحالي</span>" if i == idx else ""}</a>'
-        for i, (p, _, name, _k) in enumerate(FORMS)
-    )
-    prev_p = FORMS[(idx - 1) % len(FORMS)][0]
-    next_p = FORMS[(idx + 1) % len(FORMS)][0]
+        for i, (p, name) in enumerate((x["path"], x["name"]) for x in entries)
+    ) + ('<button type="button" class="fmc fmnew" id="fmNew"><span class="fmn">+</span>'
+         '<span class="fmt">نموذج جديد (بالذكاء الاصطناعي)</span></button>' if u["role"] == "admin" else "")
+    prev_p = entries[(idx - 1) % len(entries)]["path"]
+    next_p = entries[(idx + 1) % len(entries)]["path"]
     tabs_html = (
         '<style>'
         '.forms{display:flex;align-items:center;gap:4px;margin-inline-start:6px;position:relative}'
@@ -426,7 +471,7 @@ def render_form(idx):
         'font:700 18px var(--mono,monospace);color:#1b1407;background:linear-gradient(160deg,#f1cd85,#c8963c);'
         'box-shadow:0 6px 14px -6px rgba(212,165,78,.6),inset 0 0 0 3px rgba(255,255,255,.18)}'
         '.fmt{font-size:13.5px;line-height:1.5;font-weight:600}'
-        '.fmo{position:absolute;top:8px;inset-inline-end:10px;font-size:10.5px;color:var(--gold2)}'
+        '.fmnew{cursor:pointer;font:inherit;border-style:dashed!important}.fmnew .fmn{background:none;box-shadow:none;color:var(--gold2);font-size:26px;border:1.5px dashed var(--gold)}.fmo{position:absolute;top:8px;inset-inline-end:10px;font-size:10.5px;color:var(--gold2)}'
         '#fmE{display:none;color:var(--muted);text-align:center;padding:18px;font-size:13px}'
         '@media (max-width:900px){.forms .fmb .nm{display:none}#fmP{right:3vw;top:64px}}'
         '@media (max-width:560px){.forms .st{display:none}}'
@@ -434,11 +479,11 @@ def render_form(idx):
         f'<nav class="forms" aria-label="الاستمارات">'
         f'<a class="st" href="{prev_p}" title="النموذج السابق">›</a>'
         f'<button type="button" class="fmb" id="fmBtn" aria-haspopup="true" aria-expanded="false" title="كل النماذج (Ctrl+K)">'
-        f'<span>النماذج</span><b>{idx + 1}/{len(FORMS)}</b><span class="nm" style="color:var(--muted)">{cur_name}</span>'
+        f'<span>النماذج</span><b>{idx + 1}/{len(entries)}</b><span class="nm" style="color:var(--muted)">{cur_name}</span>'
         f'<svg class="cv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>'
         f'<a class="st" href="{next_p}" title="النموذج التالي">‹</a>'
         f'<a href="/archive" class="arch" title="المحفوظات">{IC_FOLDER}<span class="la">المحفوظات</span></a>'
-        f'<div id="fmP" role="dialog" aria-label="كل النماذج"><div class="fmh"><b>النماذج</b><small>{len(FORMS)} نماذج</small>'
+        f'<div id="fmP" role="dialog" aria-label="كل النماذج"><div class="fmh"><b>النماذج</b><small>{len(entries)} نماذج</small>'
         f'<span class="sp"></span><input id="fmQ" type="search" placeholder="ابحث عن نموذج…" autocomplete="off"></div>'
         f'<div id="fmG">{cards}</div><div id="fmE">لا توجد نتائج</div></div></nav>'
         '<script>(function(){var n=document.querySelector(".forms"),b=document.getElementById("fmBtn"),q=document.getElementById("fmQ"),'
@@ -448,16 +493,18 @@ def render_form(idx):
         'b.onclick=function(ev){ev.stopPropagation();o(!n.classList.contains("open"))};q.oninput=f;'
         'q.onkeydown=function(ev){if(ev.key==="Enter"){var a=[].find.call(g.querySelectorAll(".fmc"),function(x){return x.style.display!=="none"});a&&(location.href=a.getAttribute("href"))}};'
         'document.addEventListener("click",function(ev){if(!n.contains(ev.target))o(false)});'
-        'document.addEventListener("keydown",function(ev){if(ev.key==="Escape")o(false);if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="k"){ev.preventDefault();o(!n.classList.contains("open"))}});'
+        'document.addEventListener("keydown",function(ev){var k=(ev.key||"").toLowerCase();if(k==="escape")o(false);if((ev.ctrlKey||ev.metaKey)&&k==="k"){ev.preventDefault();o(!n.classList.contains("open"))}});'
         '})()</script>'
     )
-    html = form_html(filename)
+    html = entry_html(e)
     html = CRUMB_RE.sub(lambda m: tabs_html, html, count=1)
     html = html.replace("</header>", bar, 1)
     html = html.replace("<body>", "<body>" + preload, 1)
     html = html.replace("</body>", f'<script src="/static/fontsize.js?v={FS_VER}"></script>'
                                    f'<script src="/static/textboxes.js?v={TB_VER}"></script>'
-                                   f'<script src="/static/archive.js?v={ARCH_VER}"></script></body>', 1)
+                                   f'<script src="/static/archive.js?v={ARCH_VER}"></script>'
+                                   + (f'<script src="/static/studio.js?v={static_ver("studio.js")}"></script>' if u["role"] == "admin" else "")
+                                   + '</body>', 1)
     resp = Response(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -478,13 +525,16 @@ def doc_summary(data):
 @app.route("/archive")
 @login_required
 def archive():
+    by_n = {x["n"]: {"n": x["n"], "path": x["path"], "name": x["name"],
+                     "label": f"نموذج {x['n']}" if x["n"] < 1000 else x["name"]} for x in forms_all()}
     rows = q("""SELECT id, form, name, data, created_at, updated_at FROM saved_docs
                 WHERE user_id = ? ORDER BY updated_at DESC, id DESC""", (g.user["id"],))
     docs = [{"id": r["id"], "form": r["form"], "name": r["name"], "summary": doc_summary(r["data"]),
              "created_at": r["created_at"], "updated_at": r["updated_at"],
-             "url": f'{FORMS[r["form"] - 1][0]}?doc={r["id"]}' if 1 <= r["form"] <= len(FORMS) else "#"}
+             "url": (f'{by_n[r["form"]]["path"]}?doc={r["id"]}' if r["form"] in by_n else "#"),
+             "label": by_n[r["form"]]["label"] if r["form"] in by_n else "نموذج محذوف"}
             for r in rows]
-    forms = [{"n": i + 1, "path": p, "name": name} for i, (p, _, name, _k) in enumerate(FORMS)]
+    forms = list(by_n.values())
     return render_template("archive.html", docs=docs, forms=forms)
 
 
@@ -515,7 +565,7 @@ def api_doc_create():
         form = 0
     if not name:
         return jsonify(error="اكتب اسماً للورقة."), 400
-    if not 1 <= form <= len(FORMS):
+    if form not in {x["n"] for x in forms_all()}:
         abort(400)
     count = q("SELECT COUNT(*) AS c FROM saved_docs WHERE user_id = ?", (g.user["id"],), one=True)["c"]
     if count >= MAX_DOCS_PER_USER:
@@ -701,6 +751,258 @@ def admin_delete(uid):
     commit()
     flash(f"تم حذف المشترك «{u['username']}».", "success")
     return redirect(url_for("admin"))
+
+
+
+# ---------------------------------------------------------------- استوديو النماذج (إضافة/تعديل بالذكاء الاصطناعي)
+import threading
+import urllib.request
+import urllib.error
+
+AI_MODEL = os.environ.get("KASHF_AI_MODEL", "claude-sonnet-5-5")
+AI_URL = os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com").rstrip("/") + "/v1/messages"
+IMG_RE = re.compile(r"data:image/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+")
+HISTORY_KEEP = 25
+
+AI_SYSTEM = """أنت مهندس واجهات يعدّل نماذج (استمارات) كمركية عربية RTL مبنية كملف HTML واحد (CSS + JS داخل الملف، بلا مكتبات).
+بنية الملف:
+- الورقة المطبوعة هي العنصر `.paper` (A4، عرض 210mm وارتفاع 297mm، display:flex عمودي). داخلها عناصر `<span data-k="KEY">` تُملأ من الحالة، و`<span data-lbl="KEY">` أسماء حقول قابلة للتعديل. كل CSS الورقة يجب أن يكون مقيداً بالمُحدِّد `.paper ...` (وليس #paper) لأن الطباعة تستنسخ الورقة.
+- لوحة الإدخال في `<form id="f">` داخل أقسام `<section class="sec">` وكل حقل `<label class="f"><input name="KEY" placeholder=" "><span class="lb">الاسم</span>...</label>`. يجب أن يطابق name المفتاح data-k.
+- لإضافة حقل جديد: (1) أضف المفتاح إلى كائن DEFAULTS (2) أضفه إلى مصفوفة VFIELDS (3) أضف حقل إدخال بنفس النمط في قسم مناسب (4) أضف عنصر `data-k` في الورقة مع `data-lbl` لاسمه. لحذف حقل اعكس ذلك.
+- لا تلمس آليات: قائمة الشواصي، رفع الإكسل `#xl`، المعاينة، الختم، تحريك مربعات الرأس `data-mv`، الطباعة، الحفظ، إلا إذا طُلب ذلك صراحة.
+- الصور مُستبدَلة برموز مثل __IMG0__؛ أبقِ الرمز كما هو إن أردت الاحتفاظ بالصورة.
+- المحتوى والنصوص بالعربية. حافظ على أن تبقى الورقة صفحة A4 واحدة.
+- قد تُرفق صورة (استمارة ممسوحة أو مرجع). أعد بناء تخطيط الورقة وحقولها لتطابقها قدر الإمكان، بدون نقل الأختام أو التواقيع أو البيانات الشخصية الموجودة في الصورة، وبدون ألوان إلا إذا طُلبت.
+قدّم التعديلات عبر الأداة submit_edits فقط: قائمة استبدالات {old,new} حيث يجب أن يظهر old مرة واحدة بالضبط في الملف الحالي (انسخه حرفياً مع مسافاته). اجعل التعديلات صغيرة ومحددة قدر الإمكان، وقدّم ملخصاً عربياً قصيراً لما فعلته."""
+
+AI_TOOL = {
+    "name": "submit_edits",
+    "description": "تطبيق تعديلات نصية على ملف HTML الحالي.",
+    "input_schema": {"type": "object", "properties": {
+        "summary": {"type": "string", "description": "ملخص عربي قصير لما تم تغييره"},
+        "edits": {"type": "array", "items": {"type": "object", "properties": {
+            "old": {"type": "string", "description": "نص موجود مرة واحدة بالضبط"},
+            "new": {"type": "string", "description": "النص البديل"}}, "required": ["old", "new"]}}},
+        "required": ["summary", "edits"]},
+}
+
+
+def _anthropic(messages, key):
+    body = json.dumps({"model": AI_MODEL, "max_tokens": 32000, "system": AI_SYSTEM, "messages": messages,
+                       "tools": [AI_TOOL], "tool_choice": {"type": "tool", "name": "submit_edits"}}).encode()
+    req = urllib.request.Request(AI_URL, data=body, headers={
+        "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01"})
+    try:
+        with urllib.request.urlopen(req, timeout=290) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as ex:
+        detail = ex.read().decode("utf-8", "ignore")[:300]
+        raise RuntimeError(f"رفض الخدمة الطلب ({ex.code}). {detail}")
+    except Exception as ex:
+        raise RuntimeError(f"تعذّر الاتصال بخدمة الذكاء الاصطناعي: {ex}")
+
+
+def apply_edits(text, edits):
+    for i, ed in enumerate(edits, 1):
+        old, new = ed.get("old", ""), ed.get("new", "")
+        n = text.count(old) if old else 0
+        if n != 1:
+            raise ValueError(f"التعديل {i}: النص القديم وُجد {n} مرة (المطلوب مرة واحدة).")
+        text = text.replace(old, new)
+    return text
+
+
+def ai_edit_html(html, instruction, image_b64=None, image_type="image/jpeg"):
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key:
+        raise RuntimeError("لم يُضبط مفتاح الذكاء الاصطناعي. أضِف المتغير ANTHROPIC_API_KEY في إعدادات الخدمة على Render.")
+    imgs = []
+
+    def stash(m):
+        imgs.append(m.group(0))
+        return f"__IMG{len(imgs) - 1}__"
+    work = IMG_RE.sub(stash, html)
+    content = [{"type": "text", "text": "ملف HTML الحالي:\n<file>\n" + work + "\n</file>", "cache_control": {"type": "ephemeral"}}]
+    if image_b64:
+        content.append({"type": "image", "source": {"type": "base64", "media_type": image_type, "data": image_b64}})
+    content.append({"type": "text", "text": "المطلوب:\n" + instruction})
+    messages = [{"role": "user", "content": content}]
+    last_err = None
+    for attempt in range(3):
+        resp = _anthropic(messages, key)
+        tu = next((b for b in resp.get("content", []) if b.get("type") == "tool_use"), None)
+        if tu is None:
+            raise RuntimeError("لم يُرجع النموذج تعديلات.")
+        data = tu["input"]
+        try:
+            out = apply_edits(work, data.get("edits") or [])
+            if "</html>" not in out or "<script>" not in out:
+                raise ValueError("الملف الناتج ناقص.")
+            for i, v in enumerate(imgs):
+                out = out.replace(f"__IMG{i}__", v)
+            if "__IMG" in out:
+                raise ValueError("بقي رمز صورة غير مُستبدل.")
+            return out, str(data.get("summary") or "تم التعديل.")
+        except ValueError as ex:
+            last_err = str(ex)
+            messages.append({"role": "assistant", "content": resp["content"]})
+            messages.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": tu["id"], "is_error": True,
+                             "content": f"فشل تطبيق التعديلات: {last_err} صحّح وأعد الإرسال (انسخ old حرفياً من الملف)."}]})
+    raise RuntimeError("تعذّر تطبيق التعديلات: " + str(last_err))
+
+
+def current_html_for(fkey):
+    row = q("SELECT html FROM form_html WHERE key = ?", (fkey,), one=True)
+    if row:
+        return row["html"]
+    fn = fkey if not re.fullmatch(r"c\d+", fkey) else None
+    return form_html(fn) if fn else None
+
+
+def save_html(fkey, html, note):
+    cur = current_html_for(fkey)
+    now = now_str()
+    if cur is not None:
+        q("INSERT INTO form_history (key, html, note, created_at) VALUES (?, ?, ?, ?)", (fkey, cur, note[:200], now))
+        q("""DELETE FROM form_history WHERE key = ? AND id NOT IN
+             (SELECT id FROM form_history WHERE key = ? ORDER BY id DESC LIMIT ?)""", (fkey, fkey, HISTORY_KEEP))
+    if q("SELECT key FROM form_html WHERE key = ?", (fkey,), one=True):
+        q("UPDATE form_html SET html = ?, updated_at = ? WHERE key = ?", (html, now, fkey))
+    else:
+        q("INSERT INTO form_html (key, html, updated_at) VALUES (?, ?, ?)", (fkey, html, now))
+    commit()
+    _HTML_CACHE.pop("__none__", None)
+
+
+def valid_fkey(fkey):
+    if re.fullmatch(r"c\d+", fkey):
+        return q("SELECT id FROM custom_forms WHERE id = ?", (int(fkey[1:]),), one=True) is not None
+    return fkey in {f[1] for f in FORMS}
+
+
+def start_job(fkey, instruction, image_b64, image_type):
+    now = now_str()
+    jid = q("INSERT INTO ai_jobs (key, status, message, created_at) VALUES (?, 'running', '', ?) RETURNING id",
+            (fkey, now), one=True)["id"]
+    commit()
+
+    def work():
+        with app.app_context():
+            try:
+                html = current_html_for(fkey)
+                out, summary = ai_edit_html(html, instruction, image_b64, image_type)
+                save_html(fkey, out, instruction[:120])
+                q("UPDATE ai_jobs SET status = 'done', message = ? WHERE id = ?", (summary, jid))
+            except Exception as ex:  # noqa: BLE001
+                q("UPDATE ai_jobs SET status = 'error', message = ? WHERE id = ?", (str(ex)[:600], jid))
+            commit()
+    threading.Thread(target=work, daemon=True).start()
+    return jid
+
+
+def ai_inputs():
+    body = request.get_json(silent=True) or {}
+    instruction = str(body.get("instruction") or "").strip()[:4000]
+    image = body.get("image") or ""
+    b64 = itype = None
+    m = re.match(r"data:(image/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$", image)
+    if m:
+        itype, b64 = m.group(1), m.group(2)
+        if len(b64) > 7_000_000:
+            abort(413)
+    return body, instruction, b64, itype
+
+
+@app.route("/api/forms/new", methods=["POST"])
+@admin_required
+def api_form_new():
+    body, instruction, b64, itype = ai_inputs()
+    name = clean_name(body.get("name"))
+    if not name:
+        return jsonify(error="اكتب اسماً للنموذج."), 400
+    if (instruction or b64) and not os.environ.get("ANTHROPIC_API_KEY"):
+        return jsonify(error="لم يُضبط مفتاح الذكاء الاصطناعي (ANTHROPIC_API_KEY على Render). يمكنك إنشاء النموذج بدون وصف."), 400
+    row = q("INSERT INTO custom_forms (name, created_at) VALUES (?, ?) RETURNING id", (name, now_str()), one=True)
+    cid = row["id"]
+    html = (form_html("form4.html")
+            .replace("customs-form-model4-v1", f"customs-form-c{cid}-v1")
+            .replace("kashf-stamp:form4", f"kashf-stamp:c{cid}")
+            .replace("kashf-layout:form4", f"kashf-layout:c{cid}")
+            .replace("استمارة كشف نموذج 4", name))
+    q("INSERT INTO form_html (key, html, updated_at) VALUES (?, ?, ?)", (f"c{cid}", html, now_str()))
+    commit()
+    job = start_job(f"c{cid}", instruction or "أعد تسمية العنوان فقط.", b64, itype) if (instruction or b64) else None
+    return jsonify(id=cid, path=f"/c/{cid}", job=job)
+
+
+@app.route("/api/forms/<fkey>/ai", methods=["POST"])
+@admin_required
+def api_form_ai(fkey):
+    if not valid_fkey(fkey):
+        abort(404)
+    _, instruction, b64, itype = ai_inputs()
+    if not instruction and not b64:
+        return jsonify(error="اكتب التعديل المطلوب."), 400
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        return jsonify(error="لم يُضبط مفتاح الذكاء الاصطناعي. أضِف ANTHROPIC_API_KEY في إعدادات الخدمة على Render."), 400
+    return jsonify(job=start_job(fkey, instruction or "طابق التخطيط مع الصورة المرفقة.", b64, itype))
+
+
+@app.route("/api/ai/jobs/<int:jid>")
+@admin_required
+def api_ai_job(jid):
+    r = q("SELECT status, message FROM ai_jobs WHERE id = ?", (jid,), one=True)
+    if r is None:
+        abort(404)
+    return jsonify(status=r["status"], message=r["message"])
+
+
+@app.route("/api/forms/<fkey>/history")
+@admin_required
+def api_form_history(fkey):
+    if not valid_fkey(fkey):
+        abort(404)
+    rows = q("SELECT id, note, created_at FROM form_history WHERE key = ? ORDER BY id DESC LIMIT 10", (fkey,))
+    return jsonify(items=[{"id": r["id"], "note": r["note"], "at": r["created_at"]} for r in rows],
+                   modified=q("SELECT key FROM form_html WHERE key = ?", (fkey,), one=True) is not None)
+
+
+@app.route("/api/forms/<fkey>/undo", methods=["POST"])
+@admin_required
+def api_form_undo(fkey):
+    if not valid_fkey(fkey):
+        abort(404)
+    r = q("SELECT id, html FROM form_history WHERE key = ? ORDER BY id DESC LIMIT 1", (fkey,), one=True)
+    if r is None:
+        return jsonify(error="لا توجد نسخة سابقة."), 400
+    q("UPDATE form_html SET html = ?, updated_at = ? WHERE key = ?", (r["html"], now_str(), fkey))
+    q("DELETE FROM form_history WHERE id = ?", (r["id"],))
+    commit()
+    return jsonify(ok=True)
+
+
+@app.route("/api/forms/<fkey>/reset", methods=["POST"])
+@admin_required
+def api_form_reset(fkey):
+    if not valid_fkey(fkey) or re.fullmatch(r"c\d+", fkey):
+        abort(404)
+    q("DELETE FROM form_html WHERE key = ?", (fkey,))
+    q("DELETE FROM form_history WHERE key = ?", (fkey,))
+    commit()
+    return jsonify(ok=True)
+
+
+@app.route("/api/forms/<fkey>/delete", methods=["POST"])
+@admin_required
+def api_form_delete(fkey):
+    if not re.fullmatch(r"c\d+", fkey) or not valid_fkey(fkey):
+        abort(404)
+    cid = int(fkey[1:])
+    q("DELETE FROM custom_forms WHERE id = ?", (cid,))
+    q("DELETE FROM form_html WHERE key = ?", (fkey,))
+    q("DELETE FROM form_history WHERE key = ?", (fkey,))
+    commit()
+    return jsonify(ok=True)
 
 
 with app.app_context():

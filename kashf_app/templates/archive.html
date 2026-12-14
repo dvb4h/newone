@@ -59,7 +59,7 @@ details .pop form{display:flex;flex-direction:column;gap:8px}
       <input id="q" type="search" placeholder="ابحث باسم الورقة أو المادة أو الشركة" autocomplete="off"></label>
     <div class="chips" id="chips">
       <button type="button" data-f="0" class="on">الكل<span>{{ docs|length }}</span></button>
-      {% for f in forms %}<button type="button" data-f="{{ f.n }}"><bdi>نموذج {{ f.n }}</bdi><span>{{ docs|selectattr('form','equalto',f.n)|list|length }}</span></button>{% endfor %}
+      {% for f in forms %}<button type="button" data-f="{{ f.n }}"><bdi>{{ f.label }}</bdi><span>{{ docs|selectattr('form','equalto',f.n)|list|length }}</span></button>{% endfor %}
     </div>
   </div>
   <div class="grid" id="grid">
@@ -68,7 +68,7 @@ details .pop form{display:flex;flex-direction:column;gap:8px}
       <div class="hd">
         <div class="fi"><svg><use href="#i-doc"/></svg></div>
         <div class="nm"><a href="{{ d.url }}">{{ d.name }}</a></div>
-        <span class="badge {{ 'f2' if d.form == 2 }}">نموذج {{ d.form }}</span>
+        <span class="badge {{ 'f2' if d.form == 2 }}">{{ d.label }}</span>
       </div>
       <div class="sum">{{ d.summary or '—' }}</div>
       <div class="meta"><span>آخر تعديل: <span class="mono">{{ d.updated_at }}</span></span></div>
