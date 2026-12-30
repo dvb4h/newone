@@ -306,6 +306,9 @@ def script_json(obj):
     return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/").replace("\u2028", "\\u2028")
 
 
+PWA_HEAD = '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0e1014"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><script src="/static/pwa.js" defer></script>'
+
+
 CRUMB_RE = re.compile(r'<div class="crumb">.*?</div>', re.S)
 
 
@@ -330,6 +333,33 @@ def form_html(filename):
         with open(os.path.join(KASHF_DIR, filename), encoding="utf-8") as f:
             _HTML_CACHE[filename] = f.read()
     return _HTML_CACHE[filename]
+
+
+@app.route("/manifest.webmanifest")
+def manifest():
+    data = {
+        "name": "منصة الكشف الكمركي", "short_name": "منصة الكشف", "lang": "ar", "dir": "rtl",
+        "start_url": "/?source=pwa", "scope": "/", "display": "standalone",
+        "background_color": "#08090b", "theme_color": "#0e1014",
+        "description": "استمارات الكشف الكمركي: إدخال وطباعة وحفظ",
+        "icons": [
+            {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "/static/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+    }
+    resp = Response(json.dumps(data, ensure_ascii=False), mimetype="application/manifest+json")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.route("/sw.js")
+def service_worker():
+    with open(os.path.join(BASE_DIR, "static", "sw.js"), encoding="utf-8") as f:
+        resp = Response(f.read(), mimetype="text/javascript")
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
 
 
 @app.route("/")
@@ -449,6 +479,7 @@ def render_entry(entries, idx):
         '.forms .fmb .cv{transition:transform .25s}.forms.open .fmb .cv{transform:rotate(180deg)}'
         '.forms .st{width:34px;padding:0;justify-content:center;font-size:17px}'
         '.forms .arch .ic{width:16px;height:16px}'
+        '#pwaBtn{border-color:var(--gold)!important;color:var(--gold2)!important}#pwaBtn[hidden]{display:none}'
         '#fmP{position:fixed;top:70px;inset-inline-start:auto;right:max(16px,calc(50% - 400px));width:min(800px,94vw);'
         'max-height:min(72vh,640px);display:none;flex-direction:column;gap:12px;padding:14px;z-index:900;'
         'border:1px solid var(--line2);border-radius:18px;background:#0e1014;'
@@ -482,6 +513,7 @@ def render_entry(entries, idx):
         f'<span>النماذج</span><b>{idx + 1}/{len(entries)}</b><span class="nm" style="color:var(--muted)">{cur_name}</span>'
         f'<svg class="cv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>'
         f'<a class="st" href="{next_p}" title="النموذج التالي">‹</a>'
+        '<button type="button" id="pwaBtn" hidden title="تثبيت المنصة كتطبيق على الجهاز">⬇ تثبيت التطبيق</button>'
         f'<a href="/archive" class="arch" title="المحفوظات">{IC_FOLDER}<span class="la">المحفوظات</span></a>'
         f'<div id="fmP" role="dialog" aria-label="كل النماذج"><div class="fmh"><b>النماذج</b><small>{len(entries)} نماذج</small>'
         f'<span class="sp"></span><input id="fmQ" type="search" placeholder="ابحث عن نموذج…" autocomplete="off"></div>'
@@ -497,6 +529,7 @@ def render_entry(entries, idx):
         '})()</script>'
     )
     html = entry_html(e)
+    html = html.replace("</head>", PWA_HEAD + "</head>", 1)
     html = CRUMB_RE.sub(lambda m: tabs_html, html, count=1)
     html = html.replace("</header>", bar, 1)
     html = html.replace("<body>", "<body>" + preload, 1)
