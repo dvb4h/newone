@@ -306,7 +306,7 @@ def script_json(obj):
     return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/").replace("\u2028", "\\u2028")
 
 
-PWA_HEAD = '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0e1014"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><script src="/static/pwa.js" defer></script>'
+PWA_HEAD = '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0e1014"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=2"><meta name="mobile-web-app-capable" content="yes"><script src="/static/pwa.js" defer></script>'
 
 
 CRUMB_RE = re.compile(r'<div class="crumb">.*?</div>', re.S)
@@ -343,9 +343,9 @@ def manifest():
         "background_color": "#08090b", "theme_color": "#0e1014",
         "description": "استمارات الكشف الكمركي: إدخال وطباعة وحفظ",
         "icons": [
-            {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": "/static/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            {"src": "/static/icons/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/static/icons/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "/static/icons/maskable-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ],
     }
     resp = Response(json.dumps(data, ensure_ascii=False), mimetype="application/manifest+json")
