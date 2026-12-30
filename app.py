@@ -342,6 +342,31 @@ def pricing4_json():
     return send_from_directory(os.path.join(BASE_DIR, "static"), "pricing4.json")
 
 
+# ---------------------- تطبيق الويب (PWA) ----------------------
+@app.route("/manifest.webmanifest")
+def pwa_manifest():
+    resp = send_from_directory(os.path.join(BASE_DIR, "static"), "manifest.webmanifest",
+                               mimetype="application/manifest+json")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.route("/sw.js")
+def pwa_service_worker():
+    # يجب أن يُخدَّم من الجذر ليغطي كامل الموقع
+    resp = send_from_directory(os.path.join(BASE_DIR, "static"), "sw.js",
+                               mimetype="application/javascript")
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
+
+
+@app.route("/pwa.js")
+def pwa_script():
+    return send_from_directory(os.path.join(BASE_DIR, "static"), "pwa.js",
+                               mimetype="application/javascript")
+
+
 @app.route("/")
 def index():
     if "user_id" in session:
